@@ -16,6 +16,23 @@ var app = document.getElementById('app');
 var seq = 0;
 var VISITANTE = '';   /* nome de quem acabou de preencher, usado nos links */
 
+/* A resposta do motor vem embrulhada numa chamada de função:  cb({...});
+   É preciso tirar esse embrulho antes de ler o JSON, senão a leitura falha. */
+function desembrulhar(t) {
+  t = String(t).trim();
+
+  if (t.charAt(0) === '{' || t.charAt(0) === '[') return JSON.parse(t);
+
+  var i = t.indexOf('(');
+  var j = t.lastIndexOf(')');
+  if (i >= 0 && j > i) {
+    var dentro = t.substring(i + 1, j).trim();
+    if (dentro.charAt(0) === '{' || dentro.charAt(0) === '[') return JSON.parse(dentro);
+  }
+
+  throw new Error('resposta inesperada');
+}
+
 /* ---------- conversa com o motor ---------- */
 function chamar(acao, dados) {
   var qs = 'api=' + encodeURIComponent(acao);
@@ -29,15 +46,13 @@ function chamar(acao, dados) {
   return fetch(API + '?' + qs, { method: 'GET', cache: 'no-store' })
     .then(function (r) { return r.text(); })
     .then(function (t) {
-      t = String(t).trim();
-      if (t.charAt(0) === '(') t = t.substring(t.indexOf('(') + 1, t.lastIndexOf(')'));
-      var o = JSON.parse(t);
+      var o = desembrulhar(t);
       if (o && o.erro) throw new Error(o.erro);
       return o;
     })
     .catch(function () {
       return chamarJsonp(acao, dados).catch(function () {
-        throw new Error('Sem conexão. Tente de novo.');
+        throw new Error('Sem conexão. Verifique a internet e tente de novo.');
       });
     });
 }
@@ -46,7 +61,7 @@ function chamarJsonp(acao, dados) {
   return new Promise(function (resolve, reject) {
     var nomeCb = 'cb' + (++seq);
     var s = document.createElement('script');
-    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 15000);
+    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 20000);
 
     function limpar() {
       clearTimeout(limite);
