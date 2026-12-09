@@ -105,8 +105,19 @@ select:focus,input:focus,textarea:focus{outline:2px solid var(--laranja);outline
 textarea{min-height:80px;resize:vertical}
 .acoes-form{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
 .acoes-form .btn{flex:1;min-width:140px;padding:15px}
-.voltar{display:inline-block;margin-top:16px;color:var(--cinza);font-size:13px;text-decoration:none}
-.voltar:hover{color:var(--texto)}
+
+/* Link de volta ao painel — destacado, porque sumia no rodape */
+.voltar{
+  display:inline-flex;align-items:center;gap:9px;
+  margin-top:22px;padding:13px 22px;
+  background:var(--laranja);color:#fff;
+  font-size:15px;font-weight:800;text-decoration:none;
+  border-radius:12px;border:0;
+  box-shadow:0 2px 10px rgba(224,108,66,.28);
+  transition:background .15s,transform .1s,box-shadow .15s;
+}
+.voltar:hover{background:var(--laranja-escuro);color:#fff;box-shadow:0 3px 14px rgba(224,108,66,.36)}
+.voltar:active{transform:scale(.985)}
 
 .msg{border-radius:10px;padding:14px;margin-bottom:16px;font-size:14px;font-weight:600}
 .msg.ok{background:#E3F1DF;color:#2A5C1E}
@@ -151,4 +162,6 @@ textarea{min-height:80px;resize:vertical}
   .card .n{font-size:24px}
   h1{font-size:20px}
   .painel-form{padding:16px}
+
+  .voltar{width:100%;justify-content:center;padding:15px 18px;font-size:15.5px}
 }
