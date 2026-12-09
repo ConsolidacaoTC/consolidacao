@@ -16,13 +16,16 @@ var app = document.getElementById('app');
 var seq = 0;
 var VISITANTE = '';   /* nome de quem acabou de preencher, usado nos links */
 
+/* ---------- conversa com o motor ---------- */
 /* A resposta do motor vem embrulhada numa chamada de função:  cb({...});
    É preciso tirar esse embrulho antes de ler o JSON, senão a leitura falha. */
 function desembrulhar(t) {
   t = String(t).trim();
 
+  /* já é JSON puro */
   if (t.charAt(0) === '{' || t.charAt(0) === '[') return JSON.parse(t);
 
+  /* veio como  algumaCoisa({...});  */
   var i = t.indexOf('(');
   var j = t.lastIndexOf(')');
   if (i >= 0 && j > i) {
@@ -33,7 +36,6 @@ function desembrulhar(t) {
   throw new Error('resposta inesperada');
 }
 
-/* ---------- conversa com o motor ---------- */
 function chamar(acao, dados) {
   var qs = 'api=' + encodeURIComponent(acao);
   if (dados) {
@@ -43,14 +45,20 @@ function chamar(acao, dados) {
   }
   qs += '&t=' + Date.now();
 
+  var respondeu = false;   /* o servidor chegou a responder? */
+
   return fetch(API + '?' + qs, { method: 'GET', cache: 'no-store' })
-    .then(function (r) { return r.text(); })
+    .then(function (r) { respondeu = true; return r.text(); })
     .then(function (t) {
       var o = desembrulhar(t);
       if (o && o.erro) throw new Error(o.erro);
       return o;
     })
-    .catch(function () {
+    .catch(function (e) {
+      /* Se o servidor respondeu, a gravação pode ter acontecido.
+         Repetir por outro caminho duplicaria a ficha — então não repetir. */
+      if (respondeu) throw e;
+
       return chamarJsonp(acao, dados).catch(function () {
         throw new Error('Sem conexão. Verifique a internet e tente de novo.');
       });
