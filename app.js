@@ -80,7 +80,6 @@ function esc(t) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/* compara nomes sem ligar para acento, maiúscula ou espaço a mais */
 function norm(t) {
   return String(t || '')
     .toLowerCase()
@@ -112,24 +111,136 @@ function hojeISO() {
     String(d.getDate()).padStart(2, '0');
 }
 
-function irPara(tela) {
-  if (!tela) { history.replaceState(null, '', location.pathname); telaPainel(); return; }
-  history.replaceState(null, '', '#' + tela);
-  if (tela === 'chegada') telaChegada();
-  else if (tela === 'contato') telaContato();
-  else if (tela === 'meu') telaMeu();
-  else telaPainel();
+function quemSou() {
+  try { return localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) { return ''; }
 }
 
-/* ---------- tela: painel geral ---------- */
-function telaPainel() {
+function guardarQuem(v) {
+  try {
+    if (v) localStorage.setItem(CHAVE_QUEM, v);
+    else localStorage.removeItem(CHAVE_QUEM);
+  } catch (e) {}
+}
+
+/* ---------- navegação ---------- */
+function irPara(tela) {
+  if (tela === 'meu' && !quemSou()) tela = 'inicio';
+  if (!tela) tela = quemSou() ? 'meu' : 'inicio';
+
+  history.replaceState(null, '', tela === 'meu' ? '#' : '#' + tela);
+
+  if (tela === 'inicio') telaInicio();
+  else if (tela === 'geral') telaGeral();
+  else if (tela === 'chegada') telaChegada();
+  else if (tela === 'contato') telaContato();
+  else telaMeu();
+}
+
+/* ---------- tela: quem é você (entrada) ---------- */
+function telaInicio() {
+  app.innerHTML = '<div class="carregando">Carregando…</div>';
+
+  chamar('listas').then(function (l) {
+    var nomes = (l.equipe || []).slice();
+
+    var h = '';
+    h += '<div class="entrada">';
+    h += '<h1>Quem é você?</h1>';
+    h += '<div class="sub">Toque no seu nome para abrir o seu painel. Fica guardado neste aparelho.</div>';
+
+    if (nomes.length) {
+      h += '<div class="nomes">';
+      nomes.forEach(function (n) {
+        h += '<button class="nome-btn" data-quem="' + esc(n) + '">' + esc(n) + '</button>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div class="vazio">Não consegui carregar a lista da equipe.</div>';
+    }
+
+    h += '<div class="separador"><span>ou</span></div>';
+    h += '<button class="btn btn-claro largo" id="soVer">Só visualizar o painel</button>';
+    h += '<div class="dica">O painel de visualização mostra os dados, sem registrar nada.</div>';
+    h += '</div>';
+
+    app.innerHTML = h;
+
+    var sv = document.getElementById('soVer');
+    if (sv) sv.onclick = function () { irPara('geral'); };
+  }).catch(erro);
+}
+
+/* ---------- tela: painel do voluntário ---------- */
+function telaMeu() {
+  var quem = quemSou();
+  if (!quem) { telaInicio(); return; }
+
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('painel').then(function (d) {
+    var todos = d.pessoas || [];
+    var minhas = todos.filter(function (p) { return norm(p.consolidador) === norm(quem); });
+
+    var conta = { atrasadas: 0, semContato: 0, acompanhando: 0 };
+    minhas.forEach(function (p) {
+      if (p.situacao === 'Atrasado') conta.atrasadas++;
+      else if (p.situacao === 'Em acompanhamento') conta.acompanhando++;
+      else conta.semContato++;
+    });
+
+    var primeiro = esc(String(quem).trim().split(/\s+/)[0]).toUpperCase();
+
+    var h = '<div class="ola-bloco">';
+    h += '<div class="ola-rotulo">Seu painel</div>';
+    h += '<h1 class="ola">Olá, ' + primeiro + '</h1>';
+    h += '<div class="identidade">Registrando como <b>' + esc(quem) + '</b>' +
+         ' <button class="link-trocar" data-trocar="1">não sou eu</button></div>';
+    h += '</div>';
+
+    h += '<div class="acoes-meu">';
+    h += '<button class="btn btn-laranja" data-ir="chegada">+ Quem chegou</button>';
+    h += '<button class="btn btn-escuro" data-ir="contato">Registrar contato</button>';
+    h += '</div>';
+
+    if (!minhas.length) {
+      h += '<div class="vazio">Nenhuma pessoa está com você no momento.<br><br>' +
+           'Quando uma ficha for registrada com seu nome, ela aparece aqui.</div>';
+    } else {
+      h += '<div class="cards">';
+      h += cartao(minhas.length, 'Com você', false);
+      h += cartao(conta.semContato, 'Sem contato ainda', conta.semContato > 0);
+      h += cartao(conta.atrasadas, 'Passaram de 21 dias', conta.atrasadas > 0);
+      h += cartao(conta.acompanhando, 'Em acompanhamento', false);
+      h += '</div>';
+
+      var urgentes = minhas.filter(function (p) { return p.urgencia >= 4; });
+      if (urgentes.length) {
+        h += '<div class="aviso-meu"><b>Comece por estas ' + urgentes.length + '</b>' +
+              '<div>Estão sem contato ou passaram do prazo do protocolo.</div></div>';
+      }
+
+      h += tabelaPessoas(minhas, false);
+    }
+
+    h += '<a class="voltar" href="#" data-ir="geral">Ver painel geral →</a>';
+
+    app.innerHTML = h;
+    var el = document.getElementById('atualizado');
+    if (el) el.textContent = 'Atualizado em ' + d.hoje;
+  }).catch(erro);
+}
+
+/* ---------- tela: painel geral (somente leitura) ---------- */
+function telaGeral() {
+  app.innerHTML = '<div class="carregando">Carregando…</div>';
+
+  chamar('painel').then(function (d) {
+    var quem = quemSou();
     var h = '';
 
-    h += '<h1>Painel</h1>';
+    h += '<h1>Painel geral</h1>';
     h += '<div class="sub">Visão geral do acompanhamento</div>';
+    h += '<div class="aviso-leitura">Somente visualização — aqui não se registra nada.</div>';
 
     h += '<div class="cards">';
     h += cartao(d.total, 'Pessoas na lista', false);
@@ -141,16 +252,18 @@ function telaPainel() {
     h += '</div>';
 
     if (!d.pessoas || !d.pessoas.length) {
-      h += '<div class="vazio">Ninguém na lista ainda.<br><br>' +
-           'Toque em <b>+ Quem chegou</b> para incluir a primeira pessoa.</div>';
+      h += '<div class="vazio">Ninguém na lista ainda.</div>';
     } else {
       h += tabelaPessoas(d.pessoas, true);
-
       if (d.arquivados > 0) {
         h += '<div class="sub" style="margin-top:14px">' + d.arquivados +
              ' ficha(s) arquivada(s) após 90 dias — continuam na planilha.</div>';
       }
     }
+
+    h += quem
+      ? '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>'
+      : '<a class="voltar" href="#" data-ir="inicio">← escolher meu nome</a>';
 
     app.innerHTML = h;
     var el = document.getElementById('atualizado');
@@ -158,6 +271,7 @@ function telaPainel() {
   }).catch(erro);
 }
 
+/* ---------- peças comuns ---------- */
 function cartao(n, rotulo, alerta) {
   return '<div class="card' + (alerta ? ' alerta' : '') + '">' +
          '<div class="n">' + n + '</div>' +
@@ -190,109 +304,20 @@ function tabelaPessoas(lista, comCulto) {
   return h + '</tbody></table></div>';
 }
 
-/* ---------- tela: meu painel (do voluntario) ---------- */
-function telaMeu() {
-  app.innerHTML = '<div class="carregando">Carregando…</div>';
-
-  chamar('painel').then(function (d) {
-    var todos = d.pessoas || [];
-
-    var quem = '';
-    try { quem = localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) { quem = ''; }
-
-    /* nomes que aparecem como consolidador nas fichas */
-    var nomes = {};
-    todos.forEach(function (p) {
-      if (p.consolidador) nomes[p.consolidador] = true;
-    });
-    var lista = Object.keys(nomes).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
-
-    if (!lista.length) {
-      app.innerHTML = '<h1>Meu painel</h1>' +
-        '<div class="vazio">Ainda não há ninguém atribuído a um consolidador.<br><br>' +
-        'Isso aparece quando a ficha é registrada com o nome de quem acompanha.</div>';
-      return;
-    }
-
-    if (!quem) {
-      var h = '<h1>Meu painel</h1>';
-      h += '<div class="sub">Escolha seu nome para ver as pessoas que estão com você.</div>';
-      h += '<div class="painel-form">';
-      h += '<label for="eu">Quem é você</label><select id="eu">' +
-           '<option value="">selecione...</option>' + opcoes(lista) + '</select>';
-      h += '<div class="acoes-form"><button class="btn btn-laranja" id="ver">Ver minhas pessoas</button></div>';
-      h += '</div>';
-      h += '<a class="voltar" href="#">← voltar ao painel geral</a>';
-      app.innerHTML = h;
-
-      document.getElementById('ver').onclick = function () {
-        var v = document.getElementById('eu').value;
-        if (!v) { alert('Escolha seu nome.'); return; }
-        try { localStorage.setItem(CHAVE_QUEM, v); } catch (e) {}
-        telaMeu();
-      };
-      return;
-    }
-
-    var minhas = todos.filter(function (p) { return norm(p.consolidador) === norm(quem); });
-
-    var conta = { atrasadas: 0, semContato: 0, acompanhando: 0 };
-    minhas.forEach(function (p) {
-      if (p.situacao === 'Atrasado') conta.atrasadas++;
-      else if (p.situacao === 'Em acompanhamento') conta.acompanhando++;
-      else conta.semContato++;
-    });
-
-    var h2 = '<div class="cabeca-meu">';
-    h2 += '<div><h1>Olá, ' + esc(quem) + '</h1>';
-    h2 += '<div class="sub">As pessoas que estão sob seu cuidado</div></div>';
-    h2 += '<button class="btn btn-claro btn-trocar" id="trocar">trocar</button>';
-    h2 += '</div>';
-
-    if (!minhas.length) {
-      h2 += '<div class="vazio">Nenhuma pessoa está com você no momento.<br><br>' +
-            'Quando uma ficha for registrada com seu nome, ela aparece aqui.</div>';
-    } else {
-      h2 += '<div class="cards">';
-      h2 += cartao(minhas.length, 'Com você', false);
-      h2 += cartao(conta.semContato, 'Sem contato ainda', conta.semContato > 0);
-      h2 += cartao(conta.atrasadas, 'Passaram de 21 dias', conta.atrasadas > 0);
-      h2 += cartao(conta.acompanhando, 'Em acompanhamento', false);
-      h2 += '</div>';
-
-      var urgentes = minhas.filter(function (p) {
-        return p.urgencia >= 4;
-      });
-      if (urgentes.length) {
-        h2 += '<div class="aviso-meu"><b>Comece por estas ' + urgentes.length + '</b>' +
-              '<div>Estão sem contato ou passaram do prazo do protocolo.</div></div>';
-      }
-
-      h2 += tabelaPessoas(minhas, false);
-    }
-
-    h2 += '<a class="voltar" href="#">← voltar ao painel geral</a>';
-
-    app.innerHTML = h2;
-
-    document.getElementById('trocar').onclick = function () {
-      try { localStorage.removeItem(CHAVE_QUEM); } catch (e) {}
-      telaMeu();
-    };
-  }).catch(erro);
-}
-
 /* ---------- tela: chegada ---------- */
 function telaChegada() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('listas').then(function (l) {
-    var quemSalvo = '';
-    try { quemSalvo = localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) {}
+    var quemSalvo = quemSou();
 
     var h = '';
     h += '<h1>Quem chegou</h1>';
     h += '<div class="sub">Preencha no fim do culto. Leva menos de um minuto.</div>';
+    if (quemSalvo) {
+      h += '<div class="tarja">Registrando como <b>' + esc(quemSalvo).toUpperCase() + '</b>' +
+           ' <button class="link-trocar" data-trocar="1">trocar</button></div>';
+    }
     h += '<div id="msg"></div>';
     h += '<div class="painel-form">';
 
@@ -320,11 +345,11 @@ function telaChegada() {
 
     h += '<div class="acoes-form">' +
          '<button class="btn btn-laranja" id="enviar">Registrar</button>' +
-         '<button class="btn btn-claro" data-ir="">Cancelar</button>' +
+         '<button class="btn btn-claro" data-ir="meu">Cancelar</button>' +
          '</div>';
 
     h += '</div>';
-    h += '<a class="voltar" href="#">← voltar ao painel</a>';
+    h += '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>';
 
     app.innerHTML = h;
     if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
@@ -349,7 +374,7 @@ function telaChegada() {
         observacao: document.getElementById('observacao').value,
         quem: quem
       }).then(function () {
-        if (quem) { try { localStorage.setItem(CHAVE_QUEM, quem); } catch (e) {} }
+        if (quem) guardarQuem(quem);
         aviso('Registrado. Obrigado!', false);
         document.getElementById('nome').value = '';
         document.getElementById('telefone').value = '';
@@ -369,16 +394,19 @@ function telaContato() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('listas').then(function (l) {
-    var quemSalvo = '';
-    try { quemSalvo = localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) {}
+    var quemSalvo = quemSou();
 
     var h = '';
     h += '<h1>Registrar contato</h1>';
     h += '<div class="sub">Escolha a pessoa e marque o que aconteceu.</div>';
+    if (quemSalvo) {
+      h += '<div class="tarja">Registrando como <b>' + esc(quemSalvo).toUpperCase() + '</b>' +
+           ' <button class="link-trocar" data-trocar="1">trocar</button></div>';
+    }
 
     if (!l.nomes.length) {
       app.innerHTML = h + '<div class="vazio">Ninguém na lista ainda.</div>' +
-        '<a class="voltar" href="#">← voltar ao painel</a>';
+        '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>';
       return;
     }
 
@@ -399,11 +427,11 @@ function telaContato() {
 
     h += '<div class="acoes-form">' +
          '<button class="btn btn-laranja" id="enviar">Registrar</button>' +
-         '<button class="btn btn-claro" data-ir="">Cancelar</button>' +
+         '<button class="btn btn-claro" data-ir="meu">Cancelar</button>' +
          '</div>';
 
     h += '</div>';
-    h += '<a class="voltar" href="#">← voltar ao painel</a>';
+    h += '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>';
 
     app.innerHTML = h;
     if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
@@ -425,7 +453,7 @@ function telaContato() {
         observacao: document.getElementById('observacao').value,
         quem: quem
       }).then(function () {
-        if (quem) { try { localStorage.setItem(CHAVE_QUEM, quem); } catch (e) {} }
+        if (quem) guardarQuem(quem);
         aviso('Contato registrado.', false);
         document.getElementById('nome').value = '';
         document.getElementById('resultado').value = '';
@@ -451,11 +479,25 @@ function aviso(texto, ehErro) {
 function erro(e) {
   app.innerHTML = '<div class="vazio"><b>Não consegui carregar.</b><br><br>' +
     esc(e && e.message ? e.message : e) +
-    '<br><br><a href="#" onclick="location.reload();return false;">tentar de novo</a></div>';
+    '<br><br><a href="#" data-ir="inicio">tentar de novo</a></div>';
 }
 
-/* ---------- navegação ---------- */
+/* ---------- cliques ---------- */
 document.addEventListener('click', function (ev) {
+  var nome = ev.target.closest('[data-quem]');
+  if (nome) {
+    ev.preventDefault();
+    guardarQuem(nome.getAttribute('data-quem'));
+    irPara('meu');
+    return;
+  }
+  var troca = ev.target.closest('[data-trocar]');
+  if (troca) {
+    ev.preventDefault();
+    guardarQuem('');
+    irPara('inicio');
+    return;
+  }
   var alvo = ev.target.closest('[data-ir]');
   if (alvo) {
     ev.preventDefault();
@@ -469,6 +511,6 @@ document.addEventListener('click', function (ev) {
 /* ---------- início ---------- */
 (function iniciar() {
   var tela = (location.hash || '').replace('#', '');
-  if (tela === 'chegada' || tela === 'contato' || tela === 'meu') irPara(tela);
-  else telaPainel();
+  if (!tela) tela = quemSou() ? 'meu' : 'inicio';
+  irPara(tela);
 })();
