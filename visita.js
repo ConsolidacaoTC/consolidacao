@@ -14,6 +14,7 @@ var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROI
 
 var app = document.getElementById('app');
 var seq = 0;
+var VISITANTE = '';   /* nome de quem acabou de preencher, usado nos links */
 
 /* ---------- conversa com o motor ---------- */
 function chamar(acao, dados) {
@@ -284,6 +285,7 @@ function cartao(alvo, titulo, sub) {
 /* ---------- depois de enviar: as quatro opções ---------- */
 function telaObrigado(nome) {
   var primeiro = String(nome).trim().split(/\s+/)[0];
+  VISITANTE = primeiro;
 
   var h = '';
 
@@ -421,6 +423,13 @@ function conteudoRedes() {
   return h;
 }
 
+function mensagemPastor(nomePastor) {
+  var quem = VISITANTE ? ' Meu nome é ' + VISITANTE + '.' : '';
+  return 'Olá, ' + nomePastor + '!' + quem +
+         ' Estive hoje pela primeira vez na Igreja Batista da Lagoinha em Três Corações' +
+         ' e gostaria de falar com você.';
+}
+
 function conteudoPastores() {
   var pastores = [
     ['Pr. Rafael', '553592441739'],
@@ -433,10 +442,16 @@ function conteudoPastores() {
 
   var h = '<div class="bloco"><div class="bloco-titulo">Fale com os pastores</div>';
 
+  h += '<div class="bloco-nota" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:14px">' +
+       'Ao tocar no nome, o WhatsApp já abre com a mensagem escrita. É só enviar.</div>';
+
   pastores.forEach(function (p) {
-    h += '<a class="rede" href="https://wa.me/' + p[1] + '" target="_blank" rel="noopener">' +
+    var msg = mensagemPastor(p[0]);
+    h += '<a class="rede" href="https://wa.me/' + p[1] + '?text=' + encodeURIComponent(msg) + '"' +
+           ' target="_blank" rel="noopener">' +
            '<span class="rede-icone">' + ICONES.whatsapp + '</span>' +
-           '<span class="rede-txt"><b>' + p[0] + '</b><small>Toque para chamar no WhatsApp</small></span>' +
+           '<span class="rede-txt"><b>' + p[0] + '</b>' +
+           '<small>Toque para chamar no WhatsApp</small></span>' +
            '<span class="cartao-seta">›</span>' +
          '</a>';
   });
