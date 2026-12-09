@@ -23,11 +23,18 @@ function chamar(acao, dados) {
     .then(function (r) { return r.text(); })
     .then(function (texto) {
       var t = String(texto).trim();
-      var i = t.indexOf('('), j = t.lastIndexOf(')');
-      if (i >= 0 && j > i && t.charAt(0) !== '{') t = t.substring(i + 1, j);
-      var o = JSON.parse(t);
-      if (o && o.erro) throw new Error(o.erro);
-      return o;
+      if (t.charAt(0) === '{') {
+        var o = JSON.parse(t);
+        if (o && o.erro) throw new Error(o.erro);
+        return o;
+      }
+      var i = t.indexOf('{'), j = t.lastIndexOf('}');
+      if (i >= 0 && j > i) {
+        var o2 = JSON.parse(t.substring(i, j + 1));
+        if (o2 && o2.erro) throw new Error(o2.erro);
+        return o2;
+      }
+      throw new Error('O servidor respondeu num formato inesperado.');
     })
     .catch(function (e) {
       return chamarJsonp(acao, dados).catch(function () {
@@ -91,19 +98,20 @@ function linkTel(tel) {
   return '<a href="https://wa.me/' + d + '" target="_blank" rel="noopener">' + esc(tel) + '</a>';
 }
 
+/* a mensagem que vai escrita na conversa */
+function textoMensagem(nomePessoa, quem) {
+  var primeiro = String(nomePessoa || '').trim().split(/\s+/)[0] || '';
+  var meuPrimeiro = String(quem || '').trim().split(/\s+/)[0] || '';
+  return 'Olá, ' + primeiro + '! Aqui é ' + meuPrimeiro +
+         ', da Igreja Batista da Lagoinha Três Corações. Tudo bem?';
+}
+
 /* link do WhatsApp já com a primeira mensagem escrita */
 function linkWhats(tel, nomePessoa, quem) {
   var d = soDigitos(tel);
   if (!d) return '';
   if (d.length <= 11) d = '55' + d;
-
-  var primeiro = String(nomePessoa || '').trim().split(/\s+/)[0] || '';
-  var meuPrimeiro = String(quem || '').trim().split(/\s+/)[0] || '';
-
-  var texto = 'Olá, ' + primeiro + '! Aqui é ' + meuPrimeiro +
-              ', da Igreja Batista da Lagoinha Três Corações. Tudo bem?';
-
-  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(texto);
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(textoMensagem(nomePessoa, quem));
 }
 
 function opcoes(lista, selecionado) {
@@ -125,15 +133,13 @@ function quemSou() {
 }
 
 function guardarQuem(v) {
-  try {
-    if (v) localStorage.setItem(CHAVE_QUEM, v);
-    else localStorage.removeItem(CHAVE_QUEM);
-  } catch (e) {}
+  try { if (v) localStorage.setItem(CHAVE_QUEM, v); else localStorage.removeItem(CHAVE_QUEM); } catch (e) {}
 }
 
 /* ---------- navegação ---------- */
 function irPara(tela) {
   if (tela === 'meu' && !quemSou()) tela = 'inicio';
+
   if (!tela) tela = quemSou() ? 'meu' : 'inicio';
 
   if (tela !== 'contato') contatoPara = '';
@@ -238,6 +244,12 @@ function telaMeu() {
     app.innerHTML = h;
     var el = document.getElementById('atualizado');
     if (el) el.textContent = 'Atualizado em ' + d.hoje;
+
+    var bt = document.querySelector('[data-trocar]');
+    if (bt) bt.onclick = function () {
+      guardarQuem('');
+      irPara('inicio');
+    };
   }).catch(erro);
 }
 
@@ -307,7 +319,7 @@ function fichasDoVoluntario(lista, quem) {
 
     h += '<div class="ficha-info">';
     h += '<span><b>' + p.dias + '</b> dia' + (p.dias === 1 ? '' : 's') + ' desde o culto</span>';
-    h += '<span> · </span>';
+    h += '<span>·</span>';
     h += '<span>' + esc(p.culto) + ', ' + esc(p.dataCulto) + '</span>';
     h += '</div>';
 
@@ -455,8 +467,15 @@ function telaChegada() {
 function telaContato() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
-  chamar('listas').then(function (l) {
+  Promise.all([chamar('listas'), chamar('painel')]).then(function (r) {
+    var l = r[0], d = r[1];
     var quemSalvo = quemSou();
+
+    /* telefone de cada pessoa, para montar o link do WhatsApp */
+    var telPorNome = {};
+    (d.pessoas || []).forEach(function (p) {
+      telPorNome[norm(p.nome)] = p.telefone || '';
+    });
 
     var h = '';
     h += '<h1>Registrar contato</h1>';
@@ -482,6 +501,8 @@ function telaContato() {
     h += '<label for="nome">Pessoa</label><select id="nome">' +
          '<option value="">selecione...</option>' + opcoes(l.nomes, contatoPara) + '</select>';
 
+    h += '<div id="zap"></div>';
+
     h += '<label for="resultado">O que aconteceu</label><select id="resultado">' +
          '<option value="">selecione...</option>' + opcoes(l.resultados) + '</select>';
 
@@ -501,6 +522,37 @@ function telaContato() {
 
     app.innerHTML = h;
     if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
+
+    /* bloco do WhatsApp: mensagem escrita + link pronto */
+    function pintarZap() {
+      var caixa = document.getElementById('zap');
+      if (!caixa) return;
+
+      var pessoa = document.getElementById('nome').value;
+      if (!pessoa) { caixa.innerHTML = ''; return; }
+
+      var tel = telPorNome[norm(pessoa)] || '';
+      var w = linkWhats(tel, pessoa, quemSalvo);
+
+      if (!w) {
+        caixa.innerHTML = '<div class="zap-bloco">' +
+          '<div class="zap-titulo">WhatsApp</div>' +
+          '<div class="zap-sem">Esta pessoa está sem telefone na ficha.</div></div>';
+        return;
+      }
+
+      caixa.innerHTML = '<div class="zap-bloco">' +
+        '<div class="zap-titulo">Mensagem pronta para enviar</div>' +
+        '<div class="zap-texto">' + esc(textoMensagem(pessoa, quemSalvo)) + '</div>' +
+        '<div class="zap-tel">' + esc(tel) + '</div>' +
+        '<a class="btn btn-laranja zap-btn" href="' + w + '" target="_blank" rel="noopener">' +
+        'Abrir WhatsApp com esta mensagem</a>' +
+        '<div class="zap-dica">Fale com a pessoa e depois registre aqui o que aconteceu.</div>' +
+        '</div>';
+    }
+
+    document.getElementById('nome').onchange = pintarZap;
+    pintarZap();
 
     document.getElementById('enviar').onclick = function () {
       var b = this;
@@ -524,6 +576,7 @@ function telaContato() {
         document.getElementById('nome').value = '';
         document.getElementById('resultado').value = '';
         document.getElementById('observacao').value = '';
+        pintarZap();
         b.disabled = false; b.textContent = 'Registrar';
         window.scrollTo(0, 0);
       }).catch(function (e) {
@@ -557,6 +610,12 @@ document.addEventListener('click', function (ev) {
     irPara('meu');
     return;
   }
+  var alvo = ev.target.closest('[data-ir]');
+  if (alvo) {
+    ev.preventDefault();
+    irPara(alvo.getAttribute('data-ir'));
+    return;
+  }
   var troca = ev.target.closest('[data-trocar]');
   if (troca) {
     ev.preventDefault();
@@ -576,12 +635,6 @@ document.addEventListener('click', function (ev) {
     ev.preventDefault();
     contatoPara = '';
     telaContato();
-    return;
-  }
-  var alvo = ev.target.closest('[data-ir]');
-  if (alvo) {
-    ev.preventDefault();
-    irPara(alvo.getAttribute('data-ir'));
     return;
   }
   var link = ev.target.closest('a[href="#"]');
