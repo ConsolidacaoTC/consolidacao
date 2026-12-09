@@ -109,7 +109,7 @@ function telaFicha() {
   h += '<div class="rotulo">Primeira visita</div>';
   h += '<h1>Que alegria ter você aqui!</h1>';
   h += '<p>Que bom receber você! Ficamos felizes por fazer parte desse momento. ' +
-       'Preencha seus dados e fique à vontade. É uma alegria ter você conosco!</p>';
+       'Preencha seus dados e fique à vontade.</p>';
   h += '</div>';
 
   h += '<div id="msg"></div>';
