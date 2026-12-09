@@ -1,29 +1,14 @@
 /* ==========================================================
-   Consolidação — painel do voluntário
+   Consolidação — Lagoinha Três Corações
    ========================================================== */
 
 var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROIVOpkkBNONGhMoYr8HTUNe2NddvTHUkIKSFN28-/exec';
 
 var app = document.getElementById('app');
 var seq = 0;
+var contatoPara = '';
 
-/* ================= utilidades ================= */
-
-/* A resposta do motor vem embrulhada numa chamada de função:  cb({...});
-   É preciso tirar esse embrulho antes de ler o JSON, senão a leitura falha. */
-function desembrulhar(t) {
-  t = String(t).trim();
-  if (t.charAt(0) === '{' || t.charAt(0) === '[') return JSON.parse(t);
-
-  var i = t.indexOf('(');
-  var j = t.lastIndexOf(')');
-  if (i >= 0 && j > i) {
-    var dentro = t.substring(i + 1, j).trim();
-    if (dentro.charAt(0) === '{' || dentro.charAt(0) === '[') return JSON.parse(dentro);
-  }
-  throw new Error('resposta inesperada');
-}
-
+/* ---------- conversa com o motor ---------- */
 function chamar(acao, dados) {
   var qs = 'api=' + encodeURIComponent(acao);
   if (dados) {
@@ -33,19 +18,18 @@ function chamar(acao, dados) {
   }
   qs += '&t=' + Date.now();
 
-  var respondeu = false;
-
   return fetch(API + '?' + qs, { method: 'GET', cache: 'no-store' })
-    .then(function (r) { respondeu = true; return r.text(); })
+    .then(function (r) { return r.text(); })
     .then(function (t) {
-      var o = desembrulhar(t);
+      t = String(t).trim();
+      if (t.charAt(0) === '(') t = t.substring(t.indexOf('(') + 1, t.lastIndexOf(')'));
+      var o = JSON.parse(t);
       if (o && o.erro) throw new Error(o.erro);
       return o;
     })
-    .catch(function (e) {
-      if (respondeu) throw e;
+    .catch(function () {
       return chamarJsonp(acao, dados).catch(function () {
-        throw new Error('Sem conexão. Verifique a internet e tente de novo.');
+        throw new Error('Sem conexão. Tente de novo.');
       });
     });
 }
@@ -54,7 +38,7 @@ function chamarJsonp(acao, dados) {
   return new Promise(function (resolve, reject) {
     var nomeCb = 'cb' + (++seq);
     var s = document.createElement('script');
-    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 20000);
+    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 15000);
 
     function limpar() {
       clearTimeout(limite);
@@ -89,11 +73,11 @@ function soDigitos(t) { return String(t || '').replace(/\D/g, ''); }
 
 function linkZap(telefone, msg) {
   var d = soDigitos(telefone);
-  if (d.length <= 11) d = '55' + d;   /* número sem o código do país */
+  if (d.length <= 11) d = '55' + d;
   return 'https://wa.me/' + d + (msg ? '?text=' + encodeURIComponent(msg) : '');
 }
 
-/* ================= quem é você ================= */
+/* ---------- quem é você ---------- */
 function quemSalvo() {
   try { return localStorage.getItem('consolidacao.quem') || ''; } catch (e) { return ''; }
 }
@@ -104,13 +88,21 @@ function limparQuem() {
   try { localStorage.removeItem('consolidacao.quem'); } catch (e) {}
 }
 
+function tagClasse(s) {
+  var m = {
+    'Atrasado': 't5', '2ª tentativa': 't4', 'Ligar hoje': 't3',
+    'Novo': 't2', 'Em acompanhamento': 't1', 'Arquivado': 't0'
+  };
+  return m[s] || 't0';
+}
+
 /* ================= telas ================= */
 
 function telaInicio() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('listas').then(function (d) {
-    var nomes = (d && d.equipe) ? d.equipe : (d && d.nomes ? d.nomes : []);
+    var nomes = (d && d.equipe && d.equipe.length) ? d.equipe : (d && d.nomes ? d.nomes : []);
 
     var h = '<h1>Quem é você?</h1>' +
             '<div class="sub">Escolha seu nome para registrar no seu perfil.</div>';
@@ -167,8 +159,8 @@ function telaMeu() {
          '</div>';
 
     h += '<div class="aviso-meu" style="margin-top:14px">' +
-           '<b>Editar outra pessoa?</b>' +
-           'Use <b>Trocar</b> para escolher de novo o seu nome.' +
+           '<b>Registrando no seu nome</b>' +
+           'Só as fichas do seu nome aparecem aqui. Se quiser trocar, toque em <b>Trocar</b>.' +
          '</div>';
 
     h += '<div class="cards" style="margin-top:16px">' +
@@ -233,7 +225,6 @@ function telaMeu() {
     }
 
     h += '<a class="voltar" href="#" data-ir="geral">Ver painel geral →</a>';
-    h += '<a class="voltar" href="#" data-ir="inicio" style="margin-left:10px">← Escolher meu nome</a>';
 
     app.innerHTML = h;
 
@@ -253,14 +244,6 @@ function telaMeu() {
   }).catch(function (e) {
     app.innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
   });
-}
-
-function tagClasse(s) {
-  var m = {
-    'Atrasado': 't5', '2ª tentativa': 't4', 'Ligar hoje': 't3',
-    'Novo': 't2', 'Em acompanhamento': 't1', 'Arquivado': 't0'
-  };
-  return m[s] || 't0';
 }
 
 function telaGeral() {
@@ -313,8 +296,6 @@ function telaGeral() {
   });
 }
 
-var contatoPara = '';
-
 function telaChegada() {
   var quem = quemSalvo();
 
@@ -333,9 +314,9 @@ function telaChegada() {
     h += '<label for="telefone">Telefone / WhatsApp</label>' +
          '<input id="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-0000">';
 
-    h += '<label for="culto">Culto</label><select id="culto">' + opcoes(d.cultos || []) + '</select>';
+    h += '<label for="culto">Culto</label><select id="culto">' + opcoes(d.cultos) + '</select>';
     h += '<label for="dataCulto">Data do culto</label><input id="dataCulto" type="date">';
-    h += '<label for="oQue">O que aconteceu</label><select id="oQue">' + opcoes(d.ocorreu || []) + '</select>';
+    h += '<label for="oQue">O que aconteceu</label><select id="oQue">' + opcoes(d.ocorreu) + '</select>';
     h += '<label for="observacao">Observação (opcional)</label>' +
          '<textarea id="observacao" placeholder="Ex.: veio com a família, pediu oração"></textarea>';
 
@@ -389,7 +370,7 @@ function telaContato() {
     h += '<div class="painel-form">';
 
     h += '<label for="nome">Pessoa</label><select id="nome">' + opcoes(nomes) + '</select>';
-    h += '<label for="resultado">Resultado</label><select id="resultado">' + opcoes(d.resultados || []) + '</select>';
+    h += '<label for="resultado">Resultado</label><select id="resultado">' + opcoes(d.resultados) + '</select>';
     h += '<label for="observacao">Observação (opcional)</label>' +
          '<textarea id="observacao" placeholder="Ex.: pediu para ligar à noite"></textarea>';
 
@@ -402,6 +383,26 @@ function telaContato() {
 
     if (contatoPara) {
       try { document.getElementById('nome').value = contatoPara; } catch (e) {}
+    }
+
+    /* bloco do WhatsApp: mensagem escrita + link pronto */
+    var pessoa = contatoPara || '';
+    if (pessoa) {
+      var alvo = null;
+      (d.nomes || []).forEach(function (n) { if (n === pessoa) alvo = n; });
+
+      var msg = 'Olá, ' + primeiroNome(pessoa) + '! Aqui é ' + primeiroNome(quem) +
+                ', da Igreja Batista da Lagoinha Três Corações. Tudo bem?';
+
+      var zap = document.createElement('div');
+      zap.className = 'aviso-meu';
+      zap.style.marginTop = '18px';
+      zap.innerHTML = '<b>Mensagem para enviar</b>' + esc(msg) +
+        '<div style="margin-top:10px">' +
+          '<a class="btn btn-laranja" style="text-decoration:none;display:inline-block" ' +
+          'href="' + linkZap('', msg) + '" target="_blank" rel="noopener">Abrir no WhatsApp</a>' +
+        '</div>';
+      document.querySelector('main .wrap') || app.appendChild(zap);
     }
 
     document.getElementById('enviar').onclick = function () {
