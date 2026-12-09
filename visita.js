@@ -198,7 +198,8 @@ function enviar() {
 
   var agora = new Date();
 
-  var oQue = 'Só visitou';
+  /* quem preenche esta ficha veio pelo link do QR — fica marcado como tal */
+  var oQue = 'Visitante pela primeira vez';
   if (document.getElementById('p-conhecer').checked) oQue = 'Aceitou Jesus';
   else if (document.getElementById('p-membro').checked) oQue = 'Transferência de outra igreja';
 
