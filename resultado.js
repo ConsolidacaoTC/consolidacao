@@ -33,8 +33,8 @@ var RESULTADOS_CONTATO = [
     if (!bloco) {
       bloco = document.createElement('div');
       bloco.id = 'bloco-obs';
-      var rotulo = obs.previousElementSibling;
       obs.parentNode.insertBefore(bloco, obs);
+      var rotulo = obs.previousElementSibling;
       if (rotulo && rotulo.tagName === 'LABEL') bloco.appendChild(rotulo);
       bloco.appendChild(obs);
       obs.setAttribute('placeholder', 'Escreva com suas palavras o que aconteceu');
@@ -45,18 +45,23 @@ var RESULTADOS_CONTATO = [
 
   function ajustar() {
     var sel = document.getElementById('resultado');
-    if (!sel) return;
-    if (sel.getAttribute('data-ok') !== '1') {
-      sel.setAttribute('data-ok', '1');
-      montarOpcoes(sel);
-      sel.addEventListener('change', function () { prepararBloco(sel); });
+    if (!sel || sel.getAttribute('data-ok') === '1') {
+      if (sel) prepararBloco(sel);
+      return;
     }
+    sel.setAttribute('data-ok', '1');
+    montarOpcoes(sel);
     prepararBloco(sel);
+    sel.addEventListener('change', function () { prepararBloco(sel); });
+    /* o rotulo do campo passa a ser o mesmo da planilha: Resultado */
+    var rot = document.querySelector('label[for="resultado"]');
+    if (rot) rot.textContent = 'Resultado';
   }
 
   /* a tela é redesenhada a cada navegação: observa o container */
   var alvo = document.getElementById('app') || document.body;
   new MutationObserver(ajustar).observe(alvo, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', ajustar);
   ajustar();
 
   /* ao enviar: só manda texto livre quando for "Outro" */
