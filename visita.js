@@ -153,7 +153,7 @@ function telaFicha() {
   h += '<label class="pedido" data-pedido="orar">' +
        '<input type="checkbox" id="p-orar">' +
        '<span class="pedido-texto"><b>Desejo que orem por mim</b>' +
-       '<small>Conta o motivo se quiser, na mensagem abaixo</small></span></label>';
+       '<small>Se desejar, conte o motivo na mensagem abaixo</small></span></label>';
 
   h += '<label class="pedido" data-pedido="membro">' +
        '<input type="checkbox" id="p-membro">' +
