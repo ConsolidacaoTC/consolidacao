@@ -12,6 +12,8 @@
 
 *{box-sizing:border-box;margin:0;padding:0}
 
+img{max-width:100%}
+
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   background:var(--fundo);
@@ -25,10 +27,13 @@ body{
 .wrap{max-width:940px;margin:0 auto;padding:0 16px;width:100%}
 
 /* ---------- topo ---------- */
-.topo{background:var(--papel);border-bottom:1px solid var(--linha);padding:12px 0}
-.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.marca img{height:40px;width:auto;display:block}
-.topo-acoes{display:flex;gap:8px}
+.topo{background:var(--papel);border-bottom:1px solid var(--linha);padding:11px 0}
+.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logos{display:flex;align-items:center;gap:16px;flex:1;min-width:0}
+.marca{display:block;text-decoration:none;flex:0 1 auto;min-width:0}
+.marca img{height:36px;width:auto;max-width:160px;display:block}
+.igreja{height:42px;width:auto;max-width:120px;display:block;margin-left:auto;flex:0 0 auto}
+.topo-acoes{display:flex;gap:8px;flex:0 0 auto}
 
 .btn{
   font-family:inherit;font-size:14px;font-weight:700;border:none;cursor:pointer;
@@ -114,26 +119,24 @@ textarea{min-height:80px;resize:vertical}
 .vazio b{color:var(--texto)}
 
 /* ---------- rodapé ---------- */
-.rodape{border-top:1px solid var(--linha);padding:16px 0;background:var(--papel)}
-.rodape .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rodape{border-top:1px solid var(--linha);padding:15px 0;background:var(--papel)}
+.rodape .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .rodape span{font-size:11.5px;color:var(--cinza)}
-.rodape .igreja{height:26px;width:auto;display:block;margin-left:auto;opacity:.85}
 
 /* ---------- celular ---------- */
-@media(max-width:600px){
+@media(max-width:640px){
   .oculto-mob{display:none}
-  .marca img{height:34px}
-  .topo .wrap{gap:10px}
+  .topo{padding:9px 0}
+  .topo .wrap{flex-wrap:wrap;gap:9px}
+  .logos{flex:1 1 100%;gap:12px}
+  .marca img{height:30px;max-width:130px}
+  .igreja{height:34px;max-width:95px}
   .topo-acoes{width:100%}
   .topo-acoes .btn{flex:1;padding:11px 8px;font-size:13px}
+
   .cards{grid-template-columns:repeat(2,1fr)}
   .card{padding:13px}
   .card .n{font-size:24px}
   h1{font-size:20px}
   .painel-form{padding:16px}
-  .rodape{padding:14px 0}
-  .rodape .wrap{gap:8px}
-  .rodape .rodape-txt{order:1;flex:1 1 100%}
-  .rodape #atualizado{order:2;flex:1;font-size:10.5px}
-  .rodape .igreja{order:3;height:22px;margin-left:0}
 }
