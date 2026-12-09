@@ -22,10 +22,8 @@ var VISITANTE = '';   /* nome de quem acabou de preencher, usado nos links */
 function desembrulhar(t) {
   t = String(t).trim();
 
-  /* já é JSON puro */
   if (t.charAt(0) === '{' || t.charAt(0) === '[') return JSON.parse(t);
 
-  /* veio como  algumaCoisa({...});  */
   var i = t.indexOf('(');
   var j = t.lastIndexOf(')');
   if (i >= 0 && j > i) {
@@ -323,7 +321,9 @@ function telaObrigado(nome) {
   h += '<div class="ficha-visita obrigado">' +
          '<div class="check">✓</div>' +
          '<h1>Recebemos, ' + esc(primeiro) + '!</h1>' +
-         '<p>Você é muito bem-vindo! Sua presença é muito especial para nós!</p>' +
+         '<p>Ficamos muito felizes em receber você em nossa igreja. Esperamos que tenha ' +
+         'vivido um momento especial na presença de Deus e se sentido acolhido entre nós.</p>' +
+         '<p class="serio">Sua presença foi muito especial. Que Deus abençoe sua vida!</p>' +
        '</div>';
 
   h += '<div class="opcoes">';
