@@ -80,8 +80,6 @@ function hojeISO(d) {
 }
 
 /* ---------- deduz o culto pelo dia e horário ---------- */
-/* Culto fora da lista oficial vira 'Outro' e o nome real vai na nota,
-   como já se fez na importação do formulário antigo.                 */
 function deduzirCulto(d) {
   d = d || new Date();
   var dia = d.getDay();      /* 0=dom 1=seg 2=ter 3=qua 4=qui 5=sex 6=sab */
@@ -132,7 +130,7 @@ function telaFicha() {
   h += '<label class="pedido" data-pedido="orar">' +
        '<input type="checkbox" id="p-orar">' +
        '<span class="pedido-texto"><b>Desejo que orem por mim</b>' +
-       '<small>Conta o motivo se quiser, no fim da ficha</small></span></label>';
+       '<small>Conta o motivo se quiser, na mensagem abaixo</small></span></label>';
 
   h += '<label class="pedido" data-pedido="membro">' +
        '<input type="checkbox" id="p-membro">' +
@@ -141,8 +139,8 @@ function telaFicha() {
 
   h += '</div>';
 
-  h += '<label for="observacao">Quer contar mais alguma coisa? (opcional)</label>' +
-       '<textarea id="observacao" placeholder="Um pedido de oração, como nos conheceu, o que você está vivendo…"></textarea>';
+  h += '<label for="observacao">Deixe uma mensagem para a gente <span class="opc">(opcional)</span></label>' +
+       '<textarea id="observacao" placeholder="Um pedido de oração, uma dúvida, como nos conheceu… fique à vontade."></textarea>';
 
   h += '<button class="btn btn-laranja btn-enviar" id="enviar">Enviar</button>';
   h += '<div class="rodape-form">Seus dados ficam só com a equipe de acolhimento.</div>';
@@ -177,7 +175,6 @@ function enviar() {
 
   var agora = new Date();
 
-  /* a primeira opção marcada define o tipo da ficha no sistema */
   var oQue = 'Só visitou';
   if (document.getElementById('p-conhecer').checked) oQue = 'Aceitou Jesus';
   else if (document.getElementById('p-membro').checked) oQue = 'Transferência de outra igreja';
@@ -209,18 +206,211 @@ function enviar() {
   });
 }
 
+/* ---------- ícones (SVG em linha, sem arquivos externos) ---------- */
+var ICONES = {
+  agenda:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3" y="5" width="18" height="16" rx="3"/>' +
+    '<path d="M3 10h18M8 3v4M16 3v4"/>' +
+    '<circle cx="8.5" cy="14.5" r="1.2" fill="#1D1D1B" stroke="none"/>' +
+    '<circle cx="12" cy="14.5" r="1.2" fill="#1D1D1B" stroke="none"/>' +
+    '<circle cx="8.5" cy="18" r="1.2" fill="#1D1D1B" stroke="none"/>' +
+    '</svg>',
+
+  gcs:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 10.5 12 3l9 7.5"/>' +
+    '<path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/>' +
+    '<path d="M10 21v-6h4v6"/>' +
+    '</svg>',
+
+  redes:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/>' +
+    '<circle cx="18" cy="19" r="2.6"/>' +
+    '<path d="M8.3 10.7 15.7 6.3M8.3 13.3l7.4 4.4"/>' +
+    '</svg>',
+
+  instagram:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3" y="3" width="18" height="18" rx="5.2"/>' +
+    '<circle cx="12" cy="12" r="4"/>' +
+    '<circle cx="17.2" cy="6.8" r="1.15" fill="#1D1D1B" stroke="none"/>' +
+    '</svg>',
+
+  youtube:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linejoin="round">' +
+    '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/>' +
+    '<path d="M10.3 9.4v5.2l4.5-2.6z" fill="#1D1D1B" stroke="none"/>' +
+    '</svg>',
+
+  facebook:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3" y="3" width="18" height="18" rx="5.2"/>' +
+    '<path d="M15.4 8.2h-1.6c-1.2 0-2 .8-2 2v1.5h-2v2.3h2V21"/>' +
+    '<path d="M9.8 11.7h4"/>' +
+    '</svg>',
+
+  whatsapp:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M20.5 11.7a8.4 8.4 0 0 1-12.6 7.4L3.5 20.5l1.4-4.3a8.4 8.4 0 1 1 15.6-4.5z"/>' +
+    '<path d="M8.9 8.6c.3-.6 1.1-.6 1.4-.1l.7 1.2c.2.3.1.7-.1.9l-.4.4c.5 1 1.3 1.7 2.3 2.2l.4-.4c.2-.2.6-.3.9-.1l1.2.7c.5.3.5 1.1-.1 1.4-1.5.8-3.4-.1-4.9-1.6-1.5-1.5-2.4-3.4-1.6-4.9z" ' +
+    'fill="#1D1D1B" stroke="none"/>' +
+    '</svg>'
+};
+
+function cartao(alvo, titulo, sub) {
+  return '<button class="cartao" data-alvo="' + alvo + '">' +
+           '<span class="cartao-icone">' + ICONES[alvo] + '</span>' +
+           '<span class="cartao-txt"><b>' + titulo + '</b><small>' + sub + '</small></span>' +
+           '<span class="cartao-seta">›</span>' +
+         '</button>';
+}
+
+/* ---------- depois de enviar: as três opções ---------- */
 function telaObrigado(nome) {
   var primeiro = String(nome).trim().split(/\s+/)[0];
 
-  app.innerHTML =
-    '<div class="ficha-visita obrigado">' +
-      '<div class="check">✓</div>' +
-      '<h1>Recebemos, ' + esc(primeiro) + '!</h1>' +
-      '<p>Alguém da nossa equipe vai falar com você no WhatsApp nos próximos dias.</p>' +
-      '<p class="serio">Que bom que você veio. Volte sempre.</p>' +
-    '</div>';
+  var h = '';
+
+  h += '<div class="ficha-visita obrigado">' +
+         '<div class="check">✓</div>' +
+         '<h1>Recebemos, ' + esc(primeiro) + '!</h1>' +
+         '<p>Alguém da nossa equipe vai falar com você no WhatsApp nos próximos dias.</p>' +
+         '<p class="serio">Que bom que você veio. Volte sempre.</p>' +
+       '</div>';
+
+  h += '<div class="opcoes">';
+  h += '<div class="opcoes-titulo">Quer conhecer mais?</div>';
+
+  h += cartao('agenda', 'Agenda da igreja', 'Os cultos da semana e os horários');
+  h += cartao('gcs', 'Endereços dos GCs', 'Os grupos que se encontram nas casas');
+  h += cartao('redes', 'Redes sociais', 'Instagram, YouTube e Facebook');
+
+  h += '<div id="painel"></div>';
+  h += '</div>';
+
+  app.innerHTML = h;
+
+  document.querySelectorAll('.cartao').forEach(function (el) {
+    el.onclick = function () { abrir(el.dataset.alvo, el); };
+  });
 
   window.scrollTo(0, 0);
+}
+
+function abrir(alvo, el) {
+  var painel = document.getElementById('painel');
+  var jaAberto = el.classList.contains('ativo');
+
+  document.querySelectorAll('.cartao').forEach(function (c) { c.classList.remove('ativo'); });
+
+  if (jaAberto) {
+    painel.innerHTML = '';
+    return;
+  }
+
+  el.classList.add('ativo');
+
+  if (alvo === 'agenda') painel.innerHTML = conteudoAgenda();
+  if (alvo === 'gcs') painel.innerHTML = conteudoGCs();
+  if (alvo === 'redes') painel.innerHTML = conteudoRedes();
+
+  painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function conteudoAgenda() {
+  var linhas = [
+    ['Segunda', 'Reunião de Oração', '19h30'],
+    ['Terça', 'Lagoinha Gerações', '—'],
+    ['Quarta', 'Culto Fé', '19h30'],
+    ['Quinta', 'GC nas Casas', '19h30'],
+    ['Sexta', 'Culto Temático', '19h30'],
+    ['Sábado', 'Culto Legacy Jovens', '19h30'],
+    ['Domingo', 'EBD', '08h'],
+    ['Domingo', 'Culto da Família', '9h e 18h30']
+  ];
+
+  var h = '<div class="bloco"><div class="bloco-titulo">Agenda da semana</div><ul class="lista-agenda">';
+  linhas.forEach(function (l) {
+    h += '<li><span class="dia">' + l[0] + '</span>' +
+         '<span class="oque">' + l[1] + '</span>' +
+         '<span class="hora">' + l[2] + '</span></li>';
+  });
+  h += '</ul>';
+  h += '<div class="bloco-nota">Todos os cultos acontecem na igreja, em Três Corações.</div>';
+  h += '</div>';
+  return h;
+}
+
+function conteudoGCs() {
+  var gcs = {
+    'Terça-feira': [
+      ['Shine Jd. Europa', 'R. Escócia, 31 — Jardim Europa', '15h', 'exclusivo p/ mulheres'],
+      ['Casais', 'R. Edgar C. Albuquerque, 94 — Chác. das Rosas', '20h', 'a cada 15 dias']
+    ],
+    'Quinta-feira': [
+      ['Novo Horizonte', 'R. Manoel Borba Gato, 131 — Pero 2', '19h30', ''],
+      ['Morada do Sol', 'R. Romano, 447 — São Conrado', '19h30', ''],
+      ['Planalto', 'Av. Orlando Rezende Andrade, 960 — Vila Melo', '19h30', ''],
+      ['Vista Alegre', 'R. Pedro Domingos Novais, 88 — Vista Alegre', '19h30', ''],
+      ['Alterosa', 'R. Subipuranas, 221 — Alterosa', '19h30', ''],
+      ['Hero', 'R. Domingos J. H. Velho, 360 — Bandeirantes', '19h30', 'exclusivo p/ homens'],
+      ['Santa Tereza', 'R. Dr. José da Fonseca, 48 — Santa Tereza', '19h30', ''],
+      ['Jardim Paraíso', 'R. Antônio Damas, 135 — Jardim Paraíso', '19h30', ''],
+      ['Pq. São José', 'Av. Nhã Chica, 447 — Pq. São José', '19h30', ''],
+      ['Santo Afonso', 'Av. Valter Borges, 450 — Santo Afonso', '19h30', ''],
+      ['Shine Santana', 'R. Tapuias, 59 — Santana', '19h30', 'exclusivo p/ mulheres'],
+      ['ESA', 'Av. Sete Setembro, 628 — Centro', '19h30', 'exclusivo p/ militares']
+    ],
+    'Sábado': [
+      ['Rocket na Igreja', 'Av. Rei Pelé, 372', '17h30', '']
+    ]
+  };
+
+  var h = '<div class="bloco"><div class="bloco-titulo">Onde os GCs se encontram</div>';
+
+  Object.keys(gcs).forEach(function (dia) {
+    h += '<div class="dia-grupo">' + dia + '</div>';
+    gcs[dia].forEach(function (g) {
+      h += '<div class="gc">' +
+             '<div class="gc-topo"><b>' + g[0] + '</b><span class="gc-hora">' + g[2] + '</span></div>' +
+             '<div class="gc-end">' + g[1] + '</div>' +
+             (g[3] ? '<div class="gc-tag">' + g[3] + '</div>' : '') +
+           '</div>';
+    });
+  });
+
+  h += '<div class="bloco-nota">Qualquer pessoa pode chegar. Se ficar em dúvida, fale com a gente.</div>';
+  h += '</div>';
+  return h;
+}
+
+function conteudoRedes() {
+  var redes = [
+    ['instagram', 'Instagram', '@lagoinhatrescoracoes', 'https://www.instagram.com/lagoinhatrescoracoes/'],
+    ['youtube', 'YouTube', 'Lagoinha Três Corações', 'https://www.youtube.com/@lagoinhatrescoracoes'],
+    ['facebook', 'Facebook', 'Lagoinha Três Corações', 'https://www.facebook.com/lagoinhatrescoracoes'],
+    ['whatsapp', 'WhatsApp', '(35) 99839-5228', 'https://wa.me/5535998395228']
+  ];
+
+  var h = '<div class="bloco"><div class="bloco-titulo">Nos acompanhe</div>';
+  redes.forEach(function (r) {
+    h += '<a class="rede" href="' + r[3] + '" target="_blank" rel="noopener">' +
+           '<span class="rede-icone">' + ICONES[r[0]] + '</span>' +
+           '<span class="rede-txt"><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' +
+           '<span class="cartao-seta">›</span>' +
+         '</a>';
+  });
+  h += '</div>';
+  return h;
 }
 
 function aviso(texto, ehErro) {
