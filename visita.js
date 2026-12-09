@@ -264,6 +264,12 @@ var ICONES = {
     '<path d="M20.5 11.7a8.4 8.4 0 0 1-12.6 7.4L3.5 20.5l1.4-4.3a8.4 8.4 0 1 1 15.6-4.5z"/>' +
     '<path d="M8.9 8.6c.3-.6 1.1-.6 1.4-.1l.7 1.2c.2.3.1.7-.1.9l-.4.4c.5 1 1.3 1.7 2.3 2.2l.4-.4c.2-.2.6-.3.9-.1l1.2.7c.5.3.5 1.1-.1 1.4-1.5.8-3.4-.1-4.9-1.6-1.5-1.5-2.4-3.4-1.6-4.9z" ' +
     'fill="#1D1D1B" stroke="none"/>' +
+    '</svg>',
+
+  pastores:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M4.5 4.5h4l2 5-2.4 1.6a13 13 0 0 0 4.8 4.8l1.6-2.4 5 2v4a1.5 1.5 0 0 1-1.7 1.5C11 20.4 3.6 13 3 5.9A1.5 1.5 0 0 1 4.5 4.5z"/>' +
     '</svg>'
 };
 
@@ -275,7 +281,7 @@ function cartao(alvo, titulo, sub) {
          '</button>';
 }
 
-/* ---------- depois de enviar: as três opções ---------- */
+/* ---------- depois de enviar: as quatro opções ---------- */
 function telaObrigado(nome) {
   var primeiro = String(nome).trim().split(/\s+/)[0];
 
@@ -284,16 +290,16 @@ function telaObrigado(nome) {
   h += '<div class="ficha-visita obrigado">' +
          '<div class="check">✓</div>' +
          '<h1>Recebemos, ' + esc(primeiro) + '!</h1>' +
-         '<p>Foi uma alegria ter você com a gente hoje. Obrigado por se apresentar.</p>' +
-         '<p class="serio">Que bom que você veio. Volte sempre!</p>' +
+         '<p>Você é muito bem-vindo! Sua presença é muito especial para nós!</p>' +
        '</div>';
 
   h += '<div class="opcoes">';
   h += '<div class="opcoes-titulo">Quer conhecer mais?</div>';
 
-  h += cartao('agenda', 'Agenda da igreja', 'Os cultos da semana e os horários');
-  h += cartao('gcs', 'Endereços dos GCs', 'Os grupos que se encontram nas casas');
   h += cartao('redes', 'Redes sociais', 'Instagram, YouTube e Facebook');
+  h += cartao('agenda', 'Agenda semanal', 'Os cultos da semana e os horários');
+  h += cartao('gcs', 'GCs', 'Os grupos que se encontram nas casas');
+  h += cartao('pastores', 'Contato dos pastores', 'Fale direto com quem cuida da igreja');
 
   h += '<div id="painel"></div>';
   h += '</div>';
@@ -323,6 +329,7 @@ function abrir(alvo, el) {
   if (alvo === 'agenda') painel.innerHTML = conteudoAgenda();
   if (alvo === 'gcs') painel.innerHTML = conteudoGCs();
   if (alvo === 'redes') painel.innerHTML = conteudoRedes();
+  if (alvo === 'pastores') painel.innerHTML = conteudoPastores();
 
   painel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -410,6 +417,31 @@ function conteudoRedes() {
            '<span class="cartao-seta">›</span>' +
          '</a>';
   });
+  h += '</div>';
+  return h;
+}
+
+function conteudoPastores() {
+  var pastores = [
+    ['Pr. Rafael', '553592441739'],
+    ['Prª Andrea', '5535998242643'],
+    ['Pr. Robson', '5535991393572'],
+    ['Prª Roberta', '5535991052388'],
+    ['Pr. Jociel', '553588465642'],
+    ['Prª Isabella', '5535991898834']
+  ];
+
+  var h = '<div class="bloco"><div class="bloco-titulo">Fale com os pastores</div>';
+
+  pastores.forEach(function (p) {
+    h += '<a class="rede" href="https://wa.me/' + p[1] + '" target="_blank" rel="noopener">' +
+           '<span class="rede-icone">' + ICONES.whatsapp + '</span>' +
+           '<span class="rede-txt"><b>' + p[0] + '</b><small>Toque para chamar no WhatsApp</small></span>' +
+           '<span class="cartao-seta">›</span>' +
+         '</a>';
+  });
+
+  h += '<div class="bloco-nota">Se preferir, fale com a secretaria da igreja: (35) 99839-5228.</div>';
   h += '</div>';
   return h;
 }
