@@ -432,11 +432,11 @@ function mensagemPastor(nomePastor) {
 
 function conteudoPastores() {
   var pastores = [
-    ['Pr. Rafael', '553592441739'],
+    ['Pr. Rafael', '5535992441739'],
     ['Prª Andrea', '5535998242643'],
     ['Pr. Robson', '5535991393572'],
     ['Prª Roberta', '5535991052388'],
-    ['Pr. Jociel', '553588465642'],
+    ['Pr. Jociel', '5535988465642'],
     ['Prª Isabella', '5535991898834']
   ];
 
