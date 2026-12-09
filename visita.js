@@ -106,8 +106,9 @@ function telaFicha() {
 
   h += '<div class="boas-vindas">';
   h += '<div class="rotulo">Primeira visita</div>';
-  h += '<h1>Que bom ter você aqui</h1>';
-  h += '<p>Preencha rapidinho. É só para a gente poder falar com você depois — nada de spam, prometido.</p>';
+  h += '<h1>Que alegria ter você aqui!</h1>';
+  h += '<p>Que bom receber você! Ficamos felizes por fazer parte desse momento. ' +
+       'Preencha seus dados e fique à vontade. É uma alegria ter você conosco!</p>';
   h += '</div>';
 
   h += '<div id="msg"></div>';
@@ -143,7 +144,7 @@ function telaFicha() {
        '<textarea id="observacao" placeholder="Um pedido de oração, uma dúvida, como nos conheceu… fique à vontade."></textarea>';
 
   h += '<button class="btn btn-laranja btn-enviar" id="enviar">Enviar</button>';
-  h += '<div class="rodape-form">Seus dados ficam só com a equipe de acolhimento.</div>';
+  h += '<div class="rodape-form">Fique tranquilo: seus dados ficam só com a nossa equipe.</div>';
 
   h += '</div>';
 
@@ -283,8 +284,8 @@ function telaObrigado(nome) {
   h += '<div class="ficha-visita obrigado">' +
          '<div class="check">✓</div>' +
          '<h1>Recebemos, ' + esc(primeiro) + '!</h1>' +
-         '<p>Alguém da nossa equipe vai falar com você no WhatsApp nos próximos dias.</p>' +
-         '<p class="serio">Que bom que você veio. Volte sempre.</p>' +
+         '<p>Foi uma alegria ter você com a gente hoje. Obrigado por se apresentar.</p>' +
+         '<p class="serio">Que bom que você veio. Volte sempre!</p>' +
        '</div>';
 
   h += '<div class="opcoes">';
