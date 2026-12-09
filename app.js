@@ -1,15 +1,29 @@
 /* ==========================================================
-   Consolidação — Lagoinha Três Corações
+   Consolidação — painel do voluntário
    ========================================================== */
 
 var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROIVOpkkBNONGhMoYr8HTUNe2NddvTHUkIKSFN28-/exec';
 
 var app = document.getElementById('app');
 var seq = 0;
-var CHAVE_QUEM = 'consolidacao.quem';
-var contatoPara = '';
 
-/* ---------- conversa com o motor ---------- */
+/* ================= utilidades ================= */
+
+/* A resposta do motor vem embrulhada numa chamada de função:  cb({...});
+   É preciso tirar esse embrulho antes de ler o JSON, senão a leitura falha. */
+function desembrulhar(t) {
+  t = String(t).trim();
+  if (t.charAt(0) === '{' || t.charAt(0) === '[') return JSON.parse(t);
+
+  var i = t.indexOf('(');
+  var j = t.lastIndexOf(')');
+  if (i >= 0 && j > i) {
+    var dentro = t.substring(i + 1, j).trim();
+    if (dentro.charAt(0) === '{' || dentro.charAt(0) === '[') return JSON.parse(dentro);
+  }
+  throw new Error('resposta inesperada');
+}
+
 function chamar(acao, dados) {
   var qs = 'api=' + encodeURIComponent(acao);
   if (dados) {
@@ -19,35 +33,28 @@ function chamar(acao, dados) {
   }
   qs += '&t=' + Date.now();
 
+  var respondeu = false;
+
   return fetch(API + '?' + qs, { method: 'GET', cache: 'no-store' })
-    .then(function (r) { return r.text(); })
-    .then(function (texto) {
-      var t = String(texto).trim();
-      if (t.charAt(0) === '{') {
-        var o = JSON.parse(t);
-        if (o && o.erro) throw new Error(o.erro);
-        return o;
-      }
-      var i = t.indexOf('{'), j = t.lastIndexOf('}');
-      if (i >= 0 && j > i) {
-        var o2 = JSON.parse(t.substring(i, j + 1));
-        if (o2 && o2.erro) throw new Error(o2.erro);
-        return o2;
-      }
-      throw new Error('O servidor respondeu num formato inesperado.');
+    .then(function (r) { respondeu = true; return r.text(); })
+    .then(function (t) {
+      var o = desembrulhar(t);
+      if (o && o.erro) throw new Error(o.erro);
+      return o;
     })
     .catch(function (e) {
+      if (respondeu) throw e;
       return chamarJsonp(acao, dados).catch(function () {
-        throw new Error('Não consegui falar com a planilha. Verifique a internet.');
+        throw new Error('Sem conexão. Verifique a internet e tente de novo.');
       });
     });
 }
 
 function chamarJsonp(acao, dados) {
   return new Promise(function (resolve, reject) {
-    var nomeCb = 'cb' + (++seq) + '_' + Date.now();
+    var nomeCb = 'cb' + (++seq);
     var s = document.createElement('script');
-    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 15000);
+    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 20000);
 
     function limpar() {
       clearTimeout(limite);
@@ -55,18 +62,12 @@ function chamarJsonp(acao, dados) {
       if (s.parentNode) s.parentNode.removeChild(s);
     }
 
-    window[nomeCb] = function (resp) {
-      limpar();
-      if (resp && resp.erro) reject(new Error(resp.erro));
-      else resolve(resp);
-    };
+    window[nomeCb] = function (r) { limpar(); r && r.erro ? reject(new Error(r.erro)) : resolve(r); };
 
     var qs = 'api=' + encodeURIComponent(acao) + '&callback=' + nomeCb;
-    if (dados) {
-      Object.keys(dados).forEach(function (k) {
-        qs += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(dados[k] == null ? '' : dados[k]);
-      });
-    }
+    if (dados) Object.keys(dados).forEach(function (k) {
+      qs += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(dados[k] == null ? '' : dados[k]);
+    });
 
     s.src = API + '?' + qs;
     s.onerror = function () { limpar(); reject(new Error('sem conexao')); };
@@ -74,324 +75,255 @@ function chamarJsonp(acao, dados) {
   });
 }
 
-/* ---------- utilidades ---------- */
 function esc(t) {
   return String(t == null ? '' : t)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function norm(t) {
-  return String(t || '')
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+function primeiroNome(n) {
+  return String(n || '').trim().split(/\s+/)[0] || '';
 }
 
 function soDigitos(t) { return String(t || '').replace(/\D/g, ''); }
 
-function linkTel(tel) {
-  var d = soDigitos(tel);
-  if (!d) return esc(tel);
-  if (d.length <= 11) d = '55' + d;
-  return '<a href="https://wa.me/' + d + '" target="_blank" rel="noopener">' + esc(tel) + '</a>';
+function linkZap(telefone, msg) {
+  var d = soDigitos(telefone);
+  if (d.length <= 11) d = '55' + d;   /* número sem o código do país */
+  return 'https://wa.me/' + d + (msg ? '?text=' + encodeURIComponent(msg) : '');
 }
 
-/* a mensagem que vai escrita na conversa */
-function textoMensagem(nomePessoa, quem) {
-  var primeiro = String(nomePessoa || '').trim().split(/\s+/)[0] || '';
-  var meuPrimeiro = String(quem || '').trim().split(/\s+/)[0] || '';
-  return 'Olá, ' + primeiro + '! Aqui é ' + meuPrimeiro +
-         ', da Igreja Batista da Lagoinha Três Corações. Tudo bem?';
+/* ================= quem é você ================= */
+function quemSalvo() {
+  try { return localStorage.getItem('consolidacao.quem') || ''; } catch (e) { return ''; }
+}
+function gravarQuem(nome) {
+  try { localStorage.setItem('consolidacao.quem', nome); } catch (e) {}
+}
+function limparQuem() {
+  try { localStorage.removeItem('consolidacao.quem'); } catch (e) {}
 }
 
-/* link do WhatsApp já com a primeira mensagem escrita */
-function linkWhats(tel, nomePessoa, quem) {
-  var d = soDigitos(tel);
-  if (!d) return '';
-  if (d.length <= 11) d = '55' + d;
-  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(textoMensagem(nomePessoa, quem));
-}
+/* ================= telas ================= */
 
-function opcoes(lista, selecionado) {
-  return lista.map(function (v) {
-    return '<option value="' + esc(v) + '"' +
-      (selecionado === v ? ' selected' : '') + '>' + esc(v) + '</option>';
-  }).join('');
-}
-
-function hojeISO() {
-  var d = new Date();
-  return d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
-}
-
-function quemSou() {
-  try { return localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) { return ''; }
-}
-
-function guardarQuem(v) {
-  try { if (v) localStorage.setItem(CHAVE_QUEM, v); else localStorage.removeItem(CHAVE_QUEM); } catch (e) {}
-}
-
-/* ---------- navegação ---------- */
-function irPara(tela) {
-  if (tela === 'meu' && !quemSou()) tela = 'inicio';
-
-  if (!tela) tela = quemSou() ? 'meu' : 'inicio';
-
-  if (tela !== 'contato') contatoPara = '';
-
-  history.replaceState(null, '', tela === 'meu' ? '#' : '#' + tela);
-
-  if (tela === 'inicio') telaInicio();
-  else if (tela === 'geral') telaGeral();
-  else if (tela === 'chegada') telaChegada();
-  else if (tela === 'contato') telaContato();
-  else telaMeu();
-}
-
-/* ---------- tela: quem é você (entrada) ---------- */
 function telaInicio() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
-  chamar('listas').then(function (l) {
-    var nomes = (l.equipe || []).slice();
+  chamar('listas').then(function (d) {
+    var nomes = (d && d.equipe) ? d.equipe : (d && d.nomes ? d.nomes : []);
 
-    var h = '';
-    h += '<div class="entrada">';
-    h += '<h1>Quem é você?</h1>';
-    h += '<div class="sub">Toque no seu nome para abrir o seu painel. Fica guardado neste aparelho.</div>';
+    var h = '<h1>Quem é você?</h1>' +
+            '<div class="sub">Escolha seu nome para registrar no seu perfil.</div>';
 
-    if (nomes.length) {
-      h += '<div class="nomes">';
-      nomes.forEach(function (n) {
-        h += '<button class="nome-btn" data-quem="' + esc(n) + '">' + esc(n) + '</button>';
-      });
-      h += '</div>';
-    } else {
-      h += '<div class="vazio">Não consegui carregar a lista da equipe.</div>';
+    if (!nomes.length) {
+      h += '<div class="vazio">Ninguém cadastrado ainda na aba <b>Equipe</b>.</div>';
+      app.innerHTML = h;
+      return;
     }
 
-    h += '<div class="separador"><span>ou</span></div>';
-    h += '<button class="btn btn-claro largo" id="soVer">Só visualizar o painel</button>';
-    h += '<div class="dica">O painel de visualização mostra os dados, sem registrar nada.</div>';
-    h += '</div>';
-
-    app.innerHTML = h;
-
-    var sv = document.getElementById('soVer');
-    if (sv) sv.onclick = function () { irPara('geral'); };
-  }).catch(erro);
-}
-
-/* ---------- tela: painel do voluntário ---------- */
-function telaMeu() {
-  var quem = quemSou();
-  if (!quem) { telaInicio(); return; }
-
-  app.innerHTML = '<div class="carregando">Carregando…</div>';
-
-  chamar('painel').then(function (d) {
-    var todos = d.pessoas || [];
-    var minhas = todos.filter(function (p) { return norm(p.consolidador) === norm(quem); });
-
-    var conta = { atrasadas: 0, semContato: 0, acompanhando: 0 };
-    minhas.forEach(function (p) {
-      if (p.situacao === 'Atrasado') conta.atrasadas++;
-      else if (p.situacao === 'Em acompanhamento') conta.acompanhando++;
-      else conta.semContato++;
+    h += '<div class="cards">';
+    nomes.forEach(function (n) {
+      h += '<button class="btn btn-claro" data-quem="' + esc(n) + '"' +
+           ' style="text-align:left;justify-content:flex-start">' + esc(n) + '</button>';
     });
-
-    var primeiro = esc(String(quem).trim().split(/\s+/)[0]).toUpperCase();
-
-    var h = '<div class="ola-bloco">';
-    h += '<div class="ola-rotulo">Seu painel</div>';
-    h += '<h1 class="ola">Olá, ' + primeiro + '</h1>';
-    h += '<div class="identidade">Registrando como <b>' + esc(quem) + '</b>' +
-         ' <button class="link-trocar" data-trocar="1">não sou eu</button></div>';
     h += '</div>';
-
-    h += '<div class="acoes-meu">';
-    h += '<button class="btn btn-laranja" data-ir="chegada">+ Quem chegou</button>';
-    h += '<button class="btn btn-escuro" data-ir="contato">Registrar contato</button>';
-    h += '</div>';
-
-    if (!minhas.length) {
-      h += '<div class="vazio">Nenhuma pessoa está com você no momento.<br><br>' +
-           'Quando uma ficha for registrada com seu nome, ela aparece aqui.</div>';
-    } else {
-      h += '<div class="cards">';
-      h += cartao(minhas.length, 'Com você', false);
-      h += cartao(conta.semContato, 'Sem contato ainda', conta.semContato > 0);
-      h += cartao(conta.atrasadas, 'Passaram de 21 dias', conta.atrasadas > 0);
-      h += cartao(conta.acompanhando, 'Em acompanhamento', false);
-      h += '</div>';
-
-      var urgentes = minhas.filter(function (p) { return p.urgencia >= 4; });
-      if (urgentes.length) {
-        h += '<div class="aviso-meu"><b>Comece por estas ' + urgentes.length + '</b>' +
-              '<div>Estão sem contato ou passaram do prazo do protocolo.</div></div>';
-      }
-
-      h += fichasDoVoluntario(minhas, quem);
-    }
 
     h += '<a class="voltar" href="#" data-ir="geral">Ver painel geral →</a>';
 
     app.innerHTML = h;
-    var el = document.getElementById('atualizado');
-    if (el) el.textContent = 'Atualizado em ' + d.hoje;
 
-    var bt = document.querySelector('[data-trocar]');
-    if (bt) bt.onclick = function () {
-      guardarQuem('');
-      irPara('inicio');
-    };
-  }).catch(erro);
+    document.querySelectorAll('[data-quem]').forEach(function (b) {
+      b.onclick = function () {
+        gravarQuem(b.getAttribute('data-quem'));
+        irPara('meu');
+      };
+    });
+    ligarNavegacao();
+  }).catch(function (e) {
+    app.innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
+  });
 }
 
-/* ---------- tela: painel geral (somente leitura) ---------- */
+function telaMeu() {
+  var quem = quemSalvo();
+  if (!quem) { irPara('inicio'); return; }
+
+  app.innerHTML = '<div class="carregando">Carregando…</div>';
+
+  chamar('painel').then(function (d) {
+    var minhas = (d.pessoas || []).filter(function (p) {
+      return String(p.consolidador || '').toLowerCase() === quem.toLowerCase();
+    });
+
+    var h = '';
+
+    h += '<div class="cabeca-meu">' +
+           '<div>' +
+             '<div class="sub" style="margin-bottom:2px">Registrando como</div>' +
+             '<h1 style="font-size:52px;text-transform:uppercase;letter-spacing:-.03em;line-height:1">' +
+               'OLÁ, ' + esc(quem).toUpperCase() + '</h1>' +
+           '</div>' +
+           '<button class="btn btn-claro btn-trocar" id="trocar">Trocar</button>' +
+         '</div>';
+
+    h += '<div class="aviso-meu" style="margin-top:14px">' +
+           '<b>Editar outra pessoa?</b>' +
+           'Use <b>Trocar</b> para escolher de novo o seu nome.' +
+         '</div>';
+
+    h += '<div class="cards" style="margin-top:16px">' +
+           '<div class="card"><div class="n">' + minhas.length + '</div>' +
+             '<div class="l">Sob seu cuidado</div></div>' +
+           '<div class="card alerta"><div class="n">' +
+             minhas.filter(function (p) { return p.situacao === 'Atrasado'; }).length +
+             '</div><div class="l">Atrasados</div></div>' +
+         '</div>';
+
+    h += '<div class="acoes-form" style="margin-bottom:22px">' +
+           '<button class="btn btn-laranja" data-ir="chegada">+ Quem chegou</button>' +
+           '<button class="btn btn-escuro" data-ir="contato">Registrar contato</button>' +
+         '</div>';
+
+    if (!minhas.length) {
+      h += '<div class="vazio">Nenhuma ficha no seu nome ainda.<br>' +
+           'Toque em <b>+ Quem chegou</b> quando receber alguém.</div>';
+    } else {
+      h += '<h2>Suas fichas (' + minhas.length + ')</h2>';
+      h += '<div class="cards" style="grid-template-columns:1fr">';
+
+      minhas.forEach(function (p) {
+        var msg = 'Olá, ' + primeiroNome(p.nome) + '! Aqui é ' + primeiroNome(quem) +
+                  ', da Igreja Batista da Lagoinha Três Corações. Tudo bem?';
+
+        h += '<div class="card" style="text-align:left">';
+
+        h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+               '<div>' +
+                 '<div class="nome" style="font-size:16px">' + esc(p.nome) + '</div>' +
+                 '<div class="tel" style="font-size:15px;font-weight:800;color:var(--laranja-escuro)">' +
+                   esc(p.telefone || 'sem telefone') + '</div>' +
+               '</div>' +
+               '<span class="tag ' + tagClasse(p.situacao) + '">' + esc(p.situacao || '') + '</span>' +
+             '</div>';
+
+        h += '<div class="tel" style="margin-top:8px">' +
+               esc(p.dias === 0 ? 'Chegou hoje' : 'Há ' + p.dias + ' dia(s)') +
+               ' · ' + esc(p.culto || '') + (p.dataCulto ? ' · ' + esc(p.dataCulto) : '') +
+             '</div>';
+
+        h += '<div class="tel" style="margin-top:4px">' +
+               (p.contatos || 0) + ' contato(s)' +
+               (p.ultimoResultado ? ' · último: ' + esc(p.ultimoResultado) : '') +
+             '</div>';
+
+        if (p.observacao) {
+          h += '<div class="tel" style="margin-top:6px;line-height:1.4">' + esc(p.observacao) + '</div>';
+        }
+
+        h += '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+               '<a class="btn btn-laranja" style="flex:1;text-align:center;text-decoration:none" ' +
+                 'href="' + linkZap(p.telefone, msg) + '" target="_blank" rel="noopener">Abrir WhatsApp</a>' +
+               '<button class="btn btn-claro" data-contato="' + esc(p.nome) + '">Registrar contato</button>' +
+             '</div>';
+
+        h += '</div>';
+      });
+
+      h += '</div>';
+    }
+
+    h += '<a class="voltar" href="#" data-ir="geral">Ver painel geral →</a>';
+    h += '<a class="voltar" href="#" data-ir="inicio" style="margin-left:10px">← Escolher meu nome</a>';
+
+    app.innerHTML = h;
+
+    document.getElementById('trocar').onclick = function () {
+      limparQuem();
+      irPara('inicio');
+    };
+
+    document.querySelectorAll('[data-contato]').forEach(function (b) {
+      b.onclick = function () {
+        contatoPara = b.getAttribute('data-contato');
+        irPara('contato');
+      };
+    });
+
+    ligarNavegacao();
+  }).catch(function (e) {
+    app.innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
+  });
+}
+
+function tagClasse(s) {
+  var m = {
+    'Atrasado': 't5', '2ª tentativa': 't4', 'Ligar hoje': 't3',
+    'Novo': 't2', 'Em acompanhamento': 't1', 'Arquivado': 't0'
+  };
+  return m[s] || 't0';
+}
+
 function telaGeral() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('painel').then(function (d) {
-    var quem = quemSou();
     var h = '';
 
-    h += '<h1>Painel geral</h1>';
-    h += '<div class="sub">Visão geral do acompanhamento</div>';
-    h += '<div class="aviso-leitura">Somente visualização — aqui não se registra nada.</div>';
+    h += '<div class="aviso-meu" style="background:#EDEDEA;border-color:#D9D6D1;color:#4A4A45">' +
+           '<b>Somente visualização</b>' +
+           'Aqui não se registra nada. Use o seu painel para registrar.' +
+         '</div>';
 
-    h += '<div class="cards">';
-    h += cartao(d.total, 'Pessoas na lista', false);
-    h += cartao(d.semContato, 'Aguardando contato', d.semContato > 0);
-    h += cartao(d.atrasados, 'Passaram de 21 dias', d.atrasados > 0);
-    h += cartao(d.acompanhamento, 'Em acompanhamento', false);
-    h += cartao(d.retomar, 'Parados, retomar', d.retomar > 0);
-    h += cartao(d.chegaramMes, 'Chegaram neste mês', false);
-    h += '</div>';
+    h += '<h1 style="margin-top:16px">Painel geral</h1>';
+    h += '<div class="sub">Atualizado em ' + esc(d.hoje || '') + '</div>';
 
-    if (!d.pessoas || !d.pessoas.length) {
-      h += '<div class="vazio">Ninguém na lista ainda.</div>';
+    h += '<div class="cards">' +
+           '<div class="card"><div class="n">' + (d.total || 0) + '</div><div class="l">Ativos</div></div>' +
+           '<div class="card"><div class="n">' + (d.chegaramMes || 0) + '</div><div class="l">Chegaram no mês</div></div>' +
+           '<div class="card alerta"><div class="n">' + (d.atrasados || 0) + '</div><div class="l">Atrasados</div></div>' +
+           '<div class="card"><div class="n">' + (d.acompanhamento || 0) + '</div><div class="l">Em acompanhamento</div></div>' +
+         '</div>';
+
+    if ((d.pessoas || []).length) {
+      h += '<div class="tabela"><table><thead><tr>' +
+             '<th>Pessoa</th><th class="oculto-mob">Culto</th><th>Situação</th>' +
+             '<th class="oculto-mob">Último contato</th></tr></thead><tbody>';
+
+      d.pessoas.forEach(function (p) {
+        h += '<tr>' +
+               '<td><div class="nome">' + esc(p.nome) + '</div>' +
+                 '<div class="tel">' + esc(p.telefone || '') + '</div></td>' +
+               '<td class="oculto-mob">' + esc(p.culto || '') + '<div class="tel">' + esc(p.dataCulto || '') + '</div></td>' +
+               '<td><span class="tag ' + tagClasse(p.situacao) + '">' + esc(p.situacao || '') + '</span></td>' +
+               '<td class="oculto-mob">' + (p.ultimoContato ? esc(p.ultimoContato) : '—') + '</td>' +
+             '</tr>';
+      });
+
+      h += '</tbody></table></div>';
     } else {
-      h += tabelaPessoas(d.pessoas, true);
-      if (d.arquivados > 0) {
-        h += '<div class="sub" style="margin-top:14px">' + d.arquivados +
-             ' ficha(s) arquivada(s) após 90 dias — continuam na planilha.</div>';
-      }
+      h += '<div class="vazio">Nenhuma ficha ativa.</div>';
     }
 
-    h += quem
-      ? '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>'
-      : '<a class="voltar" href="#" data-ir="inicio">← escolher meu nome</a>';
+    h += '<a class="voltar" href="#" data-ir="meu">← Voltar ao meu painel</a>';
 
     app.innerHTML = h;
-    var el = document.getElementById('atualizado');
-    if (el) el.textContent = 'Atualizado em ' + d.hoje;
-  }).catch(erro);
-}
-
-/* ---------- peças comuns ---------- */
-function cartao(n, rotulo, alerta) {
-  return '<div class="card' + (alerta ? ' alerta' : '') + '">' +
-         '<div class="n">' + n + '</div>' +
-         '<div class="l">' + rotulo + '</div></div>';
-}
-
-/* ---------- fichas do painel do voluntário ---------- */
-function fichasDoVoluntario(lista, quem) {
-  var h = '<div class="fichas">';
-
-  lista.forEach(function (p) {
-    var w = linkWhats(p.telefone, p.nome, quem);
-
-    h += '<div class="ficha">';
-
-    h += '<div class="ficha-topo">';
-    h += '<div class="ficha-nome">' + esc(p.nome) + '</div>';
-    h += '<span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>';
-    h += '</div>';
-
-    h += '<div class="ficha-tel">' + (p.telefone ? esc(p.telefone) : 'sem telefone') + '</div>';
-
-    h += '<div class="ficha-info">';
-    h += '<span><b>' + p.dias + '</b> dia' + (p.dias === 1 ? '' : 's') + ' desde o culto</span>';
-    h += '<span>·</span>';
-    h += '<span>' + esc(p.culto) + ', ' + esc(p.dataCulto) + '</span>';
-    h += '</div>';
-
-    h += '<div class="ficha-hist">';
-    if (p.contatos > 0) {
-      h += '<span class="hist-ok">' + p.contatos + ' contato' + (p.contatos === 1 ? '' : 's') + '</span>';
-      h += '<span class="hist-det">último em ' + esc(p.ultimoContato) + ' — ' + esc(p.ultimoResultado) + '</span>';
-    } else {
-      h += '<span class="hist-sem">Nenhum contato ainda</span>';
-    }
-    h += '</div>';
-
-    if (p.observacao) {
-      h += '<div class="ficha-obs">' + esc(p.observacao) + '</div>';
-    }
-
-    h += '<div class="ficha-acoes">';
-    if (w) {
-      h += '<a class="btn btn-laranja btn-wa" href="' + w + '" target="_blank" rel="noopener">' +
-           'Abrir WhatsApp</a>';
-    } else {
-      h += '<span class="btn btn-claro btn-wa off">sem telefone</span>';
-    }
-    h += '<button class="btn btn-claro btn-wa" data-contato="' + esc(p.nome) + '">Registrar contato</button>';
-    h += '</div>';
-
-    h += '</div>';
+    ligarNavegacao();
+  }).catch(function (e) {
+    app.innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
   });
-
-  return h + '</div>';
 }
 
-function tabelaPessoas(lista, comCulto) {
-  var h = '<div class="tabela"><table><thead><tr>' +
-          '<th>Pessoa</th>' +
-          (comCulto ? '<th class="oculto-mob">Culto</th>' : '') +
-          '<th>Situação</th><th class="oculto-mob">Último contato</th>' +
-          '</tr></thead><tbody>';
+var contatoPara = '';
 
-  lista.forEach(function (p) {
-    h += '<tr>';
-    h += '<td><div class="nome">' + esc(p.nome) + '</div>' +
-         (p.telefone ? '<div class="tel">' + linkTel(p.telefone) + '</div>' : '') + '</td>';
-    if (comCulto) {
-      h += '<td class="oculto-mob">' + esc(p.culto) +
-           '<div class="tel">' + esc(p.dataCulto) + '</div></td>';
-    }
-    h += '<td><span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>' +
-         '<div class="tel">' + p.dias + ' dia' + (p.dias === 1 ? '' : 's') + '</div></td>';
-    h += '<td class="oculto-mob">' + (p.ultimoContato
-         ? esc(p.ultimoResultado) + '<div class="tel">' + esc(p.ultimoContato) + '</div>'
-         : '<span class="tel">nenhum</span>') + '</td>';
-    h += '</tr>';
-  });
-
-  return h + '</tbody></table></div>';
-}
-
-/* ---------- tela: chegada ---------- */
 function telaChegada() {
-  app.innerHTML = '<div class="carregando">Carregando…</div>';
+  var quem = quemSalvo();
 
-  chamar('listas').then(function (l) {
-    var quemSalvo = quemSou();
-
+  chamar('listas').then(function (d) {
     var h = '';
+
     h += '<h1>Quem chegou</h1>';
     h += '<div class="sub">Preencha no fim do culto. Leva menos de um minuto.</div>';
-    if (quemSalvo) {
-      h += '<div class="tarja">Registrando como <b>' + esc(quemSalvo).toUpperCase() + '</b>' +
-           ' <button class="link-trocar" data-trocar="1">trocar</button></div>';
-    }
+
     h += '<div id="msg"></div>';
     h += '<div class="painel-form">';
 
@@ -399,251 +331,136 @@ function telaChegada() {
          '<input id="nome" placeholder="Nome e sobrenome" autocomplete="name">';
 
     h += '<label for="telefone">Telefone / WhatsApp</label>' +
-         '<input id="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-0000" autocomplete="tel">';
+         '<input id="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-0000">';
 
-    h += '<label for="culto">Culto</label><select id="culto">' +
-         opcoes(['Família Noite', 'Família Manhã', 'Culto Fé', 'Legacy', 'Outro']) + '</select>';
-
-    h += '<label for="dataCulto">Data do culto</label>' +
-         '<input id="dataCulto" type="date" value="' + hojeISO() + '">';
-
-    h += '<label for="oQue">O que aconteceu</label><select id="oQue">' +
-         opcoes(['Aceitou Jesus', 'Reconciliação', 'Transferência de outra igreja', 'Só visitou', 'Outro']) +
-         '</select>';
-
+    h += '<label for="culto">Culto</label><select id="culto">' + opcoes(d.cultos || []) + '</select>';
+    h += '<label for="dataCulto">Data do culto</label><input id="dataCulto" type="date">';
+    h += '<label for="oQue">O que aconteceu</label><select id="oQue">' + opcoes(d.ocorreu || []) + '</select>';
     h += '<label for="observacao">Observação (opcional)</label>' +
-         '<textarea id="observacao" placeholder="Ex.: veio com a família, pediu oração, mora no bairro X"></textarea>';
+         '<textarea id="observacao" placeholder="Ex.: veio com a família, pediu oração"></textarea>';
 
-    h += '<label for="quem">Quem preencheu</label><select id="quem">' +
-         '<option value="">selecione...</option>' + opcoes(l.equipe) + '</select>';
-
-    h += '<div class="acoes-form">' +
-         '<button class="btn btn-laranja" id="enviar">Registrar</button>' +
-         '<button class="btn btn-claro" data-ir="meu">Cancelar</button>' +
-         '</div>';
+    h += '<div class="acoes-form"><button class="btn btn-laranja" id="enviar">Salvar</button></div>';
 
     h += '</div>';
-    h += '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>';
+    h += '<a class="voltar" href="#" data-ir="meu">← Voltar ao meu painel</a>';
 
     app.innerHTML = h;
-    if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
+    ligarNavegacao();
 
     document.getElementById('enviar').onclick = function () {
-      var b = this;
-      var nome = document.getElementById('nome').value.trim();
-      var telefone = document.getElementById('telefone').value.trim();
-      var quem = document.getElementById('quem').value;
-
-      if (!nome) return aviso('Informe o nome.', true);
-      if (!telefone) return aviso('Informe o telefone.', true);
-
-      b.disabled = true; b.textContent = 'Salvando…';
+      var b = document.getElementById('enviar');
+      b.disabled = true;
+      b.textContent = 'Salvando…';
 
       chamar('chegada', {
-        nome: nome,
-        telefone: telefone,
+        nome: document.getElementById('nome').value.trim(),
+        telefone: document.getElementById('telefone').value.trim(),
         culto: document.getElementById('culto').value,
         dataCulto: document.getElementById('dataCulto').value,
         oQue: document.getElementById('oQue').value,
-        observacao: document.getElementById('observacao').value,
+        observacao: document.getElementById('observacao').value.trim(),
         quem: quem
       }).then(function () {
-        if (quem) guardarQuem(quem);
-        aviso('Registrado. Obrigado!', false);
-        document.getElementById('nome').value = '';
-        document.getElementById('telefone').value = '';
-        document.getElementById('observacao').value = '';
-        b.disabled = false; b.textContent = 'Registrar';
-        window.scrollTo(0, 0);
+        app.innerHTML = '<div class="msg ok">Ficha salva.</div>' +
+          '<a class="voltar" href="#" data-ir="meu">← Voltar ao meu painel</a>';
+        ligarNavegacao();
       }).catch(function (e) {
-        aviso(e.message, true);
-        b.disabled = false; b.textContent = 'Registrar';
+        document.getElementById('msg').innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
+        b.disabled = false;
+        b.textContent = 'Salvar';
       });
     };
-  }).catch(erro);
+  }).catch(function (e) {
+    app.innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
+  });
 }
 
-/* ---------- tela: contato ---------- */
 function telaContato() {
-  app.innerHTML = '<div class="carregando">Carregando…</div>';
+  var quem = quemSalvo();
 
-  Promise.all([chamar('listas'), chamar('painel')]).then(function (r) {
-    var l = r[0], d = r[1];
-    var quemSalvo = quemSou();
-
-    /* telefone de cada pessoa, para montar o link do WhatsApp */
-    var telPorNome = {};
-    (d.pessoas || []).forEach(function (p) {
-      telPorNome[norm(p.nome)] = p.telefone || '';
-    });
-
+  chamar('listas').then(function (d) {
+    var nomes = (d && d.nomes) ? d.nomes : [];
     var h = '';
-    h += '<h1>Registrar contato</h1>';
-    h += '<div class="sub">Escolha a pessoa e marque o que aconteceu.</div>';
-    if (quemSalvo) {
-      h += '<div class="tarja">Registrando como <b>' + esc(quemSalvo).toUpperCase() + '</b>' +
-           ' <button class="link-trocar" data-trocar="1">trocar</button></div>';
-    }
-    if (contatoPara) {
-      h += '<div class="alvo">Contato de <b>' + esc(contatoPara) + '</b>' +
-           ' <button class="link-trocar" data-limpar="1">escolher outra pessoa</button></div>';
-    }
 
-    if (!l.nomes.length) {
-      app.innerHTML = h + '<div class="vazio">Ninguém na lista ainda.</div>' +
-        '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>';
-      return;
-    }
+    h += '<h1>Registrar contato</h1>';
+    h += '<div class="sub">Anote o resultado do contato com a pessoa.</div>';
 
     h += '<div id="msg"></div>';
     h += '<div class="painel-form">';
 
-    h += '<label for="nome">Pessoa</label><select id="nome">' +
-         '<option value="">selecione...</option>' + opcoes(l.nomes, contatoPara) + '</select>';
-
-    h += '<div id="zap"></div>';
-
-    h += '<label for="resultado">O que aconteceu</label><select id="resultado">' +
-         '<option value="">selecione...</option>' + opcoes(l.resultados) + '</select>';
-
+    h += '<label for="nome">Pessoa</label><select id="nome">' + opcoes(nomes) + '</select>';
+    h += '<label for="resultado">Resultado</label><select id="resultado">' + opcoes(d.resultados || []) + '</select>';
     h += '<label for="observacao">Observação (opcional)</label>' +
-         '<textarea id="observacao" placeholder="Ex.: pediu oração, está viajando, volta no próximo culto"></textarea>';
+         '<textarea id="observacao" placeholder="Ex.: pediu para ligar à noite"></textarea>';
 
-    h += '<label for="quem">Quem registrou</label><select id="quem">' +
-         '<option value="">selecione...</option>' + opcoes(l.equipe) + '</select>';
-
-    h += '<div class="acoes-form">' +
-         '<button class="btn btn-laranja" id="enviar">Registrar</button>' +
-         '<button class="btn btn-claro" data-ir="meu">Cancelar</button>' +
-         '</div>';
-
+    h += '<div class="acoes-form"><button class="btn btn-laranja" id="enviar">Salvar</button></div>';
     h += '</div>';
-    h += '<a class="voltar" href="#" data-ir="meu">← voltar ao meu painel</a>';
+    h += '<a class="voltar" href="#" data-ir="meu">← Voltar ao meu painel</a>';
 
     app.innerHTML = h;
-    if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
+    ligarNavegacao();
 
-    /* bloco do WhatsApp: mensagem escrita + link pronto */
-    function pintarZap() {
-      var caixa = document.getElementById('zap');
-      if (!caixa) return;
-
-      var pessoa = document.getElementById('nome').value;
-      if (!pessoa) { caixa.innerHTML = ''; return; }
-
-      var tel = telPorNome[norm(pessoa)] || '';
-      var w = linkWhats(tel, pessoa, quemSalvo);
-
-      if (!w) {
-        caixa.innerHTML = '<div class="zap-bloco">' +
-          '<div class="zap-titulo">WhatsApp</div>' +
-          '<div class="zap-sem">Esta pessoa está sem telefone na ficha.</div></div>';
-        return;
-      }
-
-      caixa.innerHTML = '<div class="zap-bloco">' +
-        '<div class="zap-titulo">Mensagem pronta para enviar</div>' +
-        '<div class="zap-texto">' + esc(textoMensagem(pessoa, quemSalvo)) + '</div>' +
-        '<div class="zap-tel">' + esc(tel) + '</div>' +
-        '<a class="btn btn-laranja zap-btn" href="' + w + '" target="_blank" rel="noopener">' +
-        'Abrir WhatsApp com esta mensagem</a>' +
-        '<div class="zap-dica">Fale com a pessoa e depois registre aqui o que aconteceu.</div>' +
-        '</div>';
+    if (contatoPara) {
+      try { document.getElementById('nome').value = contatoPara; } catch (e) {}
     }
 
-    document.getElementById('nome').onchange = pintarZap;
-    pintarZap();
-
     document.getElementById('enviar').onclick = function () {
-      var b = this;
-      var nome = document.getElementById('nome').value;
-      var resultado = document.getElementById('resultado').value;
-      var quem = document.getElementById('quem').value;
-
-      if (!nome) return aviso('Escolha a pessoa.', true);
-      if (!resultado) return aviso('Escolha o que aconteceu.', true);
-
-      b.disabled = true; b.textContent = 'Salvando…';
+      var b = document.getElementById('enviar');
+      b.disabled = true;
+      b.textContent = 'Salvando…';
 
       chamar('contato', {
-        nome: nome,
-        resultado: resultado,
-        observacao: document.getElementById('observacao').value,
+        nome: document.getElementById('nome').value,
+        resultado: document.getElementById('resultado').value,
+        observacao: document.getElementById('observacao').value.trim(),
         quem: quem
       }).then(function () {
-        if (quem) guardarQuem(quem);
-        aviso('Contato registrado.', false);
-        document.getElementById('nome').value = '';
-        document.getElementById('resultado').value = '';
-        document.getElementById('observacao').value = '';
-        pintarZap();
-        b.disabled = false; b.textContent = 'Registrar';
-        window.scrollTo(0, 0);
+        app.innerHTML = '<div class="msg ok">Contato registrado.</div>' +
+          '<a class="voltar" href="#" data-ir="meu">← Voltar ao meu painel</a>';
+        ligarNavegacao();
       }).catch(function (e) {
-        aviso(e.message, true);
-        b.disabled = false; b.textContent = 'Registrar';
+        document.getElementById('msg').innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
+        b.disabled = false;
+        b.textContent = 'Salvar';
       });
     };
-  }).catch(erro);
+  }).catch(function (e) {
+    app.innerHTML = '<div class="msg erro">' + esc(e.message) + '</div>';
+  });
 }
 
-/* ---------- auxiliares ---------- */
-function aviso(texto, ehErro) {
-  var el = document.getElementById('msg');
-  if (!el) return;
-  el.innerHTML = '<div class="msg ' + (ehErro ? 'erro' : 'ok') + '">' + esc(texto) + '</div>';
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+function opcoes(lista) {
+  var h = '';
+  (lista || []).forEach(function (o) {
+    h += '<option value="' + esc(o) + '">' + esc(o) + '</option>';
+  });
+  return h;
 }
 
-function erro(e) {
-  app.innerHTML = '<div class="vazio"><b>Não consegui carregar.</b><br><br>' +
-    esc(e && e.message ? e.message : e) +
-    '<br><br><a href="#" data-ir="inicio">tentar de novo</a></div>';
+/* ================= navegação ================= */
+
+var TELAS = {
+  inicio: telaInicio,
+  meu: telaMeu,
+  geral: telaGeral,
+  chegada: telaChegada,
+  contato: telaContato
+};
+
+function irPara(tela) {
+  var fn = TELAS[tela] || telaInicio;
+  fn();
 }
 
-/* ---------- cliques ---------- */
-document.addEventListener('click', function (ev) {
-  var nome = ev.target.closest('[data-quem]');
-  if (nome) {
-    ev.preventDefault();
-    guardarQuem(nome.getAttribute('data-quem'));
-    irPara('meu');
-    return;
-  }
-  var alvo = ev.target.closest('[data-ir]');
-  if (alvo) {
-    ev.preventDefault();
-    irPara(alvo.getAttribute('data-ir'));
-    return;
-  }
-  var troca = ev.target.closest('[data-trocar]');
-  if (troca) {
-    ev.preventDefault();
-    guardarQuem('');
-    irPara('inicio');
-    return;
-  }
-  var alvoContato = ev.target.closest('[data-contato]');
-  if (alvoContato) {
-    ev.preventDefault();
-    contatoPara = alvoContato.getAttribute('data-contato');
-    irPara('contato');
-    return;
-  }
-  var limpar = ev.target.closest('[data-limpar]');
-  if (limpar) {
-    ev.preventDefault();
-    contatoPara = '';
-    telaContato();
-    return;
-  }
-  var link = ev.target.closest('a[href="#"]');
-  if (link) { ev.preventDefault(); irPara(''); }
-});
+function ligarNavegacao() {
+  document.querySelectorAll('[data-ir]').forEach(function (el) {
+    el.onclick = function (ev) {
+      ev.preventDefault();
+      irPara(el.getAttribute('data-ir'));
+    };
+  });
+}
 
-/* ---------- início ---------- */
-(function iniciar() {
-  var tela = (location.hash || '').replace('#', '');
-  if (!tela) tela = quemSou() ? 'meu' : 'inicio';
-  irPara(tela);
-})();
+/* ================= começo ================= */
+if (quemSalvo()) irPara('meu');
+else irPara('inicio');
