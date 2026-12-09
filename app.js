@@ -7,6 +7,7 @@ var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROI
 var app = document.getElementById('app');
 var seq = 0;
 var CHAVE_QUEM = 'consolidacao.quem';
+var contatoPara = '';
 
 /* ---------- conversa com o motor ---------- */
 function chamar(acao, dados) {
@@ -23,7 +24,7 @@ function chamar(acao, dados) {
     .then(function (texto) {
       var t = String(texto).trim();
       var i = t.indexOf('('), j = t.lastIndexOf(')');
-      if (i >= 0 && j > i) t = t.substring(i + 1, j);
+      if (i >= 0 && j > i && t.charAt(0) !== '{') t = t.substring(i + 1, j);
       var o = JSON.parse(t);
       if (o && o.erro) throw new Error(o.erro);
       return o;
@@ -134,6 +135,8 @@ function guardarQuem(v) {
 function irPara(tela) {
   if (tela === 'meu' && !quemSou()) tela = 'inicio';
   if (!tela) tela = quemSou() ? 'meu' : 'inicio';
+
+  if (tela !== 'contato') contatoPara = '';
 
   history.replaceState(null, '', tela === 'meu' ? '#' : '#' + tela);
 
@@ -328,7 +331,7 @@ function fichasDoVoluntario(lista, quem) {
     } else {
       h += '<span class="btn btn-claro btn-wa off">sem telefone</span>';
     }
-    h += '<button class="btn btn-claro btn-wa" data-ir="contato">Registrar contato</button>';
+    h += '<button class="btn btn-claro btn-wa" data-contato="' + esc(p.nome) + '">Registrar contato</button>';
     h += '</div>';
 
     h += '</div>';
@@ -462,6 +465,10 @@ function telaContato() {
       h += '<div class="tarja">Registrando como <b>' + esc(quemSalvo).toUpperCase() + '</b>' +
            ' <button class="link-trocar" data-trocar="1">trocar</button></div>';
     }
+    if (contatoPara) {
+      h += '<div class="alvo">Contato de <b>' + esc(contatoPara) + '</b>' +
+           ' <button class="link-trocar" data-limpar="1">escolher outra pessoa</button></div>';
+    }
 
     if (!l.nomes.length) {
       app.innerHTML = h + '<div class="vazio">Ninguém na lista ainda.</div>' +
@@ -473,7 +480,7 @@ function telaContato() {
     h += '<div class="painel-form">';
 
     h += '<label for="nome">Pessoa</label><select id="nome">' +
-         '<option value="">selecione...</option>' + opcoes(l.nomes) + '</select>';
+         '<option value="">selecione...</option>' + opcoes(l.nomes, contatoPara) + '</select>';
 
     h += '<label for="resultado">O que aconteceu</label><select id="resultado">' +
          '<option value="">selecione...</option>' + opcoes(l.resultados) + '</select>';
@@ -555,6 +562,20 @@ document.addEventListener('click', function (ev) {
     ev.preventDefault();
     guardarQuem('');
     irPara('inicio');
+    return;
+  }
+  var alvoContato = ev.target.closest('[data-contato]');
+  if (alvoContato) {
+    ev.preventDefault();
+    contatoPara = alvoContato.getAttribute('data-contato');
+    irPara('contato');
+    return;
+  }
+  var limpar = ev.target.closest('[data-limpar]');
+  if (limpar) {
+    ev.preventDefault();
+    contatoPara = '';
+    telaContato();
     return;
   }
   var alvo = ev.target.closest('[data-ir]');
