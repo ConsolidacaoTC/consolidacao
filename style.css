@@ -123,6 +123,16 @@ textarea{min-height:80px;resize:vertical}
 .rodape .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .rodape span{font-size:11.5px;color:var(--cinza)}
 
+/* ---------- meu painel (do voluntario) ---------- */
+.cabeca-meu{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.cabeca-meu h1{margin-bottom:2px}
+.btn-trocar{font-size:12px;padding:7px 12px;border-radius:8px;flex:0 0 auto}
+.aviso-meu{
+  background:#FFF7F2;border:1px solid #F0C9B8;border-radius:12px;
+  padding:14px 16px;margin-bottom:16px;font-size:13.5px;color:#A03F13;line-height:1.45;
+}
+.aviso-meu b{display:block;font-size:14px;margin-bottom:2px}
+
 /* ---------- celular ---------- */
 @media(max-width:640px){
   .oculto-mob{display:none}
@@ -131,8 +141,9 @@ textarea{min-height:80px;resize:vertical}
   .logos{flex:1 1 100%;gap:12px}
   .marca img{height:30px;max-width:130px}
   .igreja{height:34px;max-width:95px}
-  .topo-acoes{width:100%}
+  .topo-acoes{width:100%;flex-wrap:wrap}
   .topo-acoes .btn{flex:1;padding:11px 8px;font-size:13px}
+  .topo-acoes .btn-claro{flex:1 1 100%;padding:9px 8px;font-size:12.5px}
 
   .cards{grid-template-columns:repeat(2,1fr)}
   .card{padding:13px}
