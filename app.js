@@ -1,23 +1,14 @@
 /* ==========================================================
    Consolidação — Lagoinha Três Corações
-   ---------------------------------------------------------
-   O site é só a tela. Todos os dados vivem na planilha do
-   Google, e a conversa com ela é feita pelo Apps Script.
    ========================================================== */
 
-/* endereço do Apps Script, terminado em /exec */
 var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROIVOpkkBNONGhMoYr8HTUNe2NddvTHUkIKSFN28-/exec';
 
 var app = document.getElementById('app');
 var seq = 0;
+var CHAVE_QUEM = 'consolidacao.quem';
 
-/* ---------- conversa com o Apps Script ----------
- * Usa fetch. A tag <script> (JSONP) é recusada em alguns
- * celulares porque o Google responde com um tipo de arquivo
- * que o Chrome bloqueia por segurança (nosniff).
- * O Apps Script libera CORS, então fetch funciona.
- * Se o fetch falhar, tenta JSONP como reserva.
- */
+/* ---------- conversa com o motor ---------- */
 function chamar(acao, dados) {
   var qs = 'api=' + encodeURIComponent(acao);
   if (dados) {
@@ -46,12 +37,11 @@ function chamar(acao, dados) {
     })
     .catch(function (e) {
       return chamarJsonp(acao, dados).catch(function () {
-        throw new Error('Não consegui falar com a planilha. Verifique a internet. (' + (e && e.message ? e.message : 'erro') + ')');
+        throw new Error('Não consegui falar com a planilha. Verifique a internet.');
       });
     });
 }
 
-/* reserva: JSONP, para navegador que recuse o fetch */
 function chamarJsonp(acao, dados) {
   return new Promise(function (resolve, reject) {
     var nomeCb = 'cb' + (++seq) + '_' + Date.now();
@@ -90,6 +80,15 @@ function esc(t) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/* compara nomes sem ligar para acento, maiúscula ou espaço a mais */
+function norm(t) {
+  return String(t || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function soDigitos(t) { return String(t || '').replace(/\D/g, ''); }
 
 function linkTel(tel) {
@@ -118,10 +117,11 @@ function irPara(tela) {
   history.replaceState(null, '', '#' + tela);
   if (tela === 'chegada') telaChegada();
   else if (tela === 'contato') telaContato();
+  else if (tela === 'meu') telaMeu();
   else telaPainel();
 }
 
-/* ---------- tela: painel ---------- */
+/* ---------- tela: painel geral ---------- */
 function telaPainel() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
@@ -144,26 +144,7 @@ function telaPainel() {
       h += '<div class="vazio">Ninguém na lista ainda.<br><br>' +
            'Toque em <b>+ Quem chegou</b> para incluir a primeira pessoa.</div>';
     } else {
-      h += '<div class="tabela"><table><thead><tr>' +
-           '<th>Pessoa</th><th class="oculto-mob">Culto</th>' +
-           '<th>Situação</th><th class="oculto-mob">Último contato</th>' +
-           '</tr></thead><tbody>';
-
-      d.pessoas.forEach(function (p) {
-        h += '<tr>';
-        h += '<td><div class="nome">' + esc(p.nome) + '</div>' +
-             (p.telefone ? '<div class="tel">' + linkTel(p.telefone) + '</div>' : '') + '</td>';
-        h += '<td class="oculto-mob">' + esc(p.culto) +
-             '<div class="tel">' + esc(p.dataCulto) + '</div></td>';
-        h += '<td><span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>' +
-             '<div class="tel">' + p.dias + ' dia' + (p.dias === 1 ? '' : 's') + '</div></td>';
-        h += '<td class="oculto-mob">' + (p.ultimoContato
-             ? esc(p.ultimoResultado) + '<div class="tel">' + esc(p.ultimoContato) + '</div>'
-             : '<span class="tel">nenhum</span>') + '</td>';
-        h += '</tr>';
-      });
-
-      h += '</tbody></table></div>';
+      h += tabelaPessoas(d.pessoas, true);
 
       if (d.arquivados > 0) {
         h += '<div class="sub" style="margin-top:14px">' + d.arquivados +
@@ -183,11 +164,132 @@ function cartao(n, rotulo, alerta) {
          '<div class="l">' + rotulo + '</div></div>';
 }
 
+function tabelaPessoas(lista, comCulto) {
+  var h = '<div class="tabela"><table><thead><tr>' +
+          '<th>Pessoa</th>' +
+          (comCulto ? '<th class="oculto-mob">Culto</th>' : '') +
+          '<th>Situação</th><th class="oculto-mob">Último contato</th>' +
+          '</tr></thead><tbody>';
+
+  lista.forEach(function (p) {
+    h += '<tr>';
+    h += '<td><div class="nome">' + esc(p.nome) + '</div>' +
+         (p.telefone ? '<div class="tel">' + linkTel(p.telefone) + '</div>' : '') + '</td>';
+    if (comCulto) {
+      h += '<td class="oculto-mob">' + esc(p.culto) +
+           '<div class="tel">' + esc(p.dataCulto) + '</div></td>';
+    }
+    h += '<td><span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>' +
+         '<div class="tel">' + p.dias + ' dia' + (p.dias === 1 ? '' : 's') + '</div></td>';
+    h += '<td class="oculto-mob">' + (p.ultimoContato
+         ? esc(p.ultimoResultado) + '<div class="tel">' + esc(p.ultimoContato) + '</div>'
+         : '<span class="tel">nenhum</span>') + '</td>';
+    h += '</tr>';
+  });
+
+  return h + '</tbody></table></div>';
+}
+
+/* ---------- tela: meu painel (do voluntario) ---------- */
+function telaMeu() {
+  app.innerHTML = '<div class="carregando">Carregando…</div>';
+
+  chamar('painel').then(function (d) {
+    var todos = d.pessoas || [];
+
+    var quem = '';
+    try { quem = localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) { quem = ''; }
+
+    /* nomes que aparecem como consolidador nas fichas */
+    var nomes = {};
+    todos.forEach(function (p) {
+      if (p.consolidador) nomes[p.consolidador] = true;
+    });
+    var lista = Object.keys(nomes).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+
+    if (!lista.length) {
+      app.innerHTML = '<h1>Meu painel</h1>' +
+        '<div class="vazio">Ainda não há ninguém atribuído a um consolidador.<br><br>' +
+        'Isso aparece quando a ficha é registrada com o nome de quem acompanha.</div>';
+      return;
+    }
+
+    if (!quem) {
+      var h = '<h1>Meu painel</h1>';
+      h += '<div class="sub">Escolha seu nome para ver as pessoas que estão com você.</div>';
+      h += '<div class="painel-form">';
+      h += '<label for="eu">Quem é você</label><select id="eu">' +
+           '<option value="">selecione...</option>' + opcoes(lista) + '</select>';
+      h += '<div class="acoes-form"><button class="btn btn-laranja" id="ver">Ver minhas pessoas</button></div>';
+      h += '</div>';
+      h += '<a class="voltar" href="#">← voltar ao painel geral</a>';
+      app.innerHTML = h;
+
+      document.getElementById('ver').onclick = function () {
+        var v = document.getElementById('eu').value;
+        if (!v) { alert('Escolha seu nome.'); return; }
+        try { localStorage.setItem(CHAVE_QUEM, v); } catch (e) {}
+        telaMeu();
+      };
+      return;
+    }
+
+    var minhas = todos.filter(function (p) { return norm(p.consolidador) === norm(quem); });
+
+    var conta = { atrasadas: 0, semContato: 0, acompanhando: 0 };
+    minhas.forEach(function (p) {
+      if (p.situacao === 'Atrasado') conta.atrasadas++;
+      else if (p.situacao === 'Em acompanhamento') conta.acompanhando++;
+      else conta.semContato++;
+    });
+
+    var h2 = '<div class="cabeca-meu">';
+    h2 += '<div><h1>Olá, ' + esc(quem) + '</h1>';
+    h2 += '<div class="sub">As pessoas que estão sob seu cuidado</div></div>';
+    h2 += '<button class="btn btn-claro btn-trocar" id="trocar">trocar</button>';
+    h2 += '</div>';
+
+    if (!minhas.length) {
+      h2 += '<div class="vazio">Nenhuma pessoa está com você no momento.<br><br>' +
+            'Quando uma ficha for registrada com seu nome, ela aparece aqui.</div>';
+    } else {
+      h2 += '<div class="cards">';
+      h2 += cartao(minhas.length, 'Com você', false);
+      h2 += cartao(conta.semContato, 'Sem contato ainda', conta.semContato > 0);
+      h2 += cartao(conta.atrasadas, 'Passaram de 21 dias', conta.atrasadas > 0);
+      h2 += cartao(conta.acompanhando, 'Em acompanhamento', false);
+      h2 += '</div>';
+
+      var urgentes = minhas.filter(function (p) {
+        return p.urgencia >= 4;
+      });
+      if (urgentes.length) {
+        h2 += '<div class="aviso-meu"><b>Comece por estas ' + urgentes.length + '</b>' +
+              '<div>Estão sem contato ou passaram do prazo do protocolo.</div></div>';
+      }
+
+      h2 += tabelaPessoas(minhas, false);
+    }
+
+    h2 += '<a class="voltar" href="#">← voltar ao painel geral</a>';
+
+    app.innerHTML = h2;
+
+    document.getElementById('trocar').onclick = function () {
+      try { localStorage.removeItem(CHAVE_QUEM); } catch (e) {}
+      telaMeu();
+    };
+  }).catch(erro);
+}
+
 /* ---------- tela: chegada ---------- */
 function telaChegada() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('listas').then(function (l) {
+    var quemSalvo = '';
+    try { quemSalvo = localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) {}
+
     var h = '';
     h += '<h1>Quem chegou</h1>';
     h += '<div class="sub">Preencha no fim do culto. Leva menos de um minuto.</div>';
@@ -225,11 +327,13 @@ function telaChegada() {
     h += '<a class="voltar" href="#">← voltar ao painel</a>';
 
     app.innerHTML = h;
+    if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
 
     document.getElementById('enviar').onclick = function () {
       var b = this;
       var nome = document.getElementById('nome').value.trim();
       var telefone = document.getElementById('telefone').value.trim();
+      var quem = document.getElementById('quem').value;
 
       if (!nome) return aviso('Informe o nome.', true);
       if (!telefone) return aviso('Informe o telefone.', true);
@@ -243,8 +347,9 @@ function telaChegada() {
         dataCulto: document.getElementById('dataCulto').value,
         oQue: document.getElementById('oQue').value,
         observacao: document.getElementById('observacao').value,
-        quem: document.getElementById('quem').value
+        quem: quem
       }).then(function () {
+        if (quem) { try { localStorage.setItem(CHAVE_QUEM, quem); } catch (e) {} }
         aviso('Registrado. Obrigado!', false);
         document.getElementById('nome').value = '';
         document.getElementById('telefone').value = '';
@@ -264,6 +369,9 @@ function telaContato() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
   chamar('listas').then(function (l) {
+    var quemSalvo = '';
+    try { quemSalvo = localStorage.getItem(CHAVE_QUEM) || ''; } catch (e) {}
+
     var h = '';
     h += '<h1>Registrar contato</h1>';
     h += '<div class="sub">Escolha a pessoa e marque o que aconteceu.</div>';
@@ -298,11 +406,13 @@ function telaContato() {
     h += '<a class="voltar" href="#">← voltar ao painel</a>';
 
     app.innerHTML = h;
+    if (quemSalvo) { try { document.getElementById('quem').value = quemSalvo; } catch (e) {} }
 
     document.getElementById('enviar').onclick = function () {
       var b = this;
       var nome = document.getElementById('nome').value;
       var resultado = document.getElementById('resultado').value;
+      var quem = document.getElementById('quem').value;
 
       if (!nome) return aviso('Escolha a pessoa.', true);
       if (!resultado) return aviso('Escolha o que aconteceu.', true);
@@ -313,8 +423,9 @@ function telaContato() {
         nome: nome,
         resultado: resultado,
         observacao: document.getElementById('observacao').value,
-        quem: document.getElementById('quem').value
+        quem: quem
       }).then(function () {
+        if (quem) { try { localStorage.setItem(CHAVE_QUEM, quem); } catch (e) {} }
         aviso('Contato registrado.', false);
         document.getElementById('nome').value = '';
         document.getElementById('resultado').value = '';
@@ -329,7 +440,7 @@ function telaContato() {
   }).catch(erro);
 }
 
-/* ---------- auxiliares de tela ---------- */
+/* ---------- auxiliares ---------- */
 function aviso(texto, ehErro) {
   var el = document.getElementById('msg');
   if (!el) return;
@@ -358,6 +469,6 @@ document.addEventListener('click', function (ev) {
 /* ---------- início ---------- */
 (function iniciar() {
   var tela = (location.hash || '').replace('#', '');
-  if (tela === 'chegada' || tela === 'contato') irPara(tela);
+  if (tela === 'chegada' || tela === 'contato' || tela === 'meu') irPara(tela);
   else telaPainel();
 })();
