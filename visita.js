@@ -1,5 +1,13 @@
 /* ==========================================================
    Ficha do visitante — primeira visita
+   Agenda de cultos da Lagoinha Três Corações:
+     DOM 09h   -> Família Manhã
+     DOM 18h30 -> Família Noite
+     QUA 19h30 -> Culto Fé
+     SEX 19h30 -> Culto Temático
+     SÁB 19h30 -> Legacy
+     TER       -> Lagoinha Gerações
+   O culto é deduzido do momento do envio; o visitante não escolhe.
    ========================================================== */
 
 var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROIVOpkkBNONGhMoYr8HTUNe2NddvTHUkIKSFN28-/exec';
@@ -64,10 +72,32 @@ function esc(t) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function hojeISO() {
-  var d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
-         '-' + String(d.getDate()).padStart(2, '0');
+function dois(n) { return String(n).padStart(2, '0'); }
+
+function hojeISO(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate());
+}
+
+/* ---------- deduz o culto pelo dia e horário ---------- */
+/* Culto fora da lista oficial vira 'Outro' e o nome real vai na nota,
+   como já se fez na importação do formulário antigo.                 */
+function deduzirCulto(d) {
+  d = d || new Date();
+  var dia = d.getDay();      /* 0=dom 1=seg 2=ter 3=qua 4=qui 5=sex 6=sab */
+  var h = d.getHours() + d.getMinutes() / 60;
+
+  if (dia === 0) {
+    return h < 13
+      ? { culto: 'Família Manhã', nota: '' }
+      : { culto: 'Família Noite', nota: '' };
+  }
+  if (dia === 3) return { culto: 'Culto Fé', nota: '' };
+  if (dia === 6) return { culto: 'Legacy', nota: '' };
+  if (dia === 5) return { culto: 'Outro', nota: 'Culto original: Culto Temático (sex)' };
+  if (dia === 2) return { culto: 'Outro', nota: 'Culto original: Lagoinha Gerações (ter)' };
+
+  return { culto: 'Outro', nota: '' };
 }
 
 /* ---------- a ficha ---------- */
@@ -111,17 +141,6 @@ function telaFicha() {
 
   h += '</div>';
 
-  h += '<label for="culto">Em qual culto você está</label><select id="culto">' +
-       '<option value="Família Noite">Família Noite</option>' +
-       '<option value="Família Manhã">Família Manhã</option>' +
-       '<option value="Culto Fé">Culto Fé</option>' +
-       '<option value="Legacy">Legacy</option>' +
-       '<option value="Outro">Outro</option>' +
-       '</select>';
-
-  h += '<label for="dataCulto">Data</label>' +
-       '<input id="dataCulto" type="date" value="' + hojeISO() + '">';
-
   h += '<label for="observacao">Quer contar mais alguma coisa? (opcional)</label>' +
        '<textarea id="observacao" placeholder="Um pedido de oração, como nos conheceu, o que você está vivendo…"></textarea>';
 
@@ -156,13 +175,19 @@ function enviar() {
   if (!telefone) return aviso('Falta o seu WhatsApp.', true);
   if (!pedidos.length) return aviso('Marque pelo menos uma opção.', true);
 
+  var agora = new Date();
+
+  /* a primeira opção marcada define o tipo da ficha no sistema */
   var oQue = 'Só visitou';
   if (document.getElementById('p-conhecer').checked) oQue = 'Aceitou Jesus';
   else if (document.getElementById('p-membro').checked) oQue = 'Transferência de outra igreja';
 
+  var ded = deduzirCulto(agora);
+
   var obs = 'Pediu: ' + pedidos.join(' · ');
   var extra = document.getElementById('observacao').value.trim();
   if (extra) obs += ' — ' + extra;
+  if (ded.nota) obs += ' — ' + ded.nota;
 
   b.disabled = true;
   b.textContent = 'Enviando…';
@@ -170,8 +195,8 @@ function enviar() {
   chamar('chegada', {
     nome: nome,
     telefone: telefone,
-    culto: document.getElementById('culto').value,
-    dataCulto: document.getElementById('dataCulto').value,
+    culto: ded.culto,
+    dataCulto: hojeISO(agora),
     oQue: oQue,
     observacao: obs,
     quem: ''
