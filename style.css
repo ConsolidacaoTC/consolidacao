@@ -10,3 +10,145 @@
   --cinza-claro:#BCBCBC;
   --raio:14px;
 }
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+img{max-width:100%}
+
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--fundo);
+  color:var(--texto);
+  -webkit-text-size-adjust:100%;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+.wrap{max-width:940px;margin:0 auto;padding:0 16px;width:100%}
+
+/* ---------- topo ---------- */
+.topo{background:var(--papel);border-bottom:1px solid var(--linha);padding:11px 0}
+.topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logos{display:flex;align-items:center;gap:16px;flex:1;min-width:0}
+.marca{display:block;text-decoration:none;flex:0 1 auto;min-width:0}
+.marca img{height:36px;width:auto;max-width:160px;display:block}
+.igreja{height:42px;width:auto;max-width:120px;display:block;margin-left:auto;flex:0 0 auto}
+.topo-acoes{display:flex;gap:8px;flex:0 0 auto}
+
+.btn{
+  font-family:inherit;font-size:14px;font-weight:700;border:none;cursor:pointer;
+  padding:11px 16px;border-radius:10px;white-space:nowrap;
+}
+.btn-laranja{background:var(--laranja);color:#fff}
+.btn-laranja:hover{background:var(--laranja-escuro)}
+.btn-escuro{background:var(--preto);color:#fff}
+.btn-claro{background:#fff;color:var(--preto);border:1px solid var(--linha)}
+.btn:disabled{opacity:.55;cursor:default}
+
+/* ---------- conteúdo ---------- */
+main{flex:1;padding:22px 0 40px}
+
+h1{font-size:22px;margin-bottom:4px}
+h2{font-size:17px;margin-bottom:12px}
+.sub{color:var(--cinza);font-size:13px;margin-bottom:18px}
+
+.carregando{
+  background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);
+  padding:34px;text-align:center;color:var(--cinza);font-size:14px;
+}
+
+/* ---------- cartões de número ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:22px}
+.card{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:16px}
+.card .n{font-size:28px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.card .l{font-size:11px;color:var(--cinza);text-transform:uppercase;letter-spacing:.05em;margin-top:6px;font-weight:600}
+.card.alerta{border-color:var(--laranja);background:#FFF7F2}
+.card.alerta .n{color:var(--laranja-escuro)}
+
+/* ---------- tabela ---------- */
+.tabela{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{
+  background:var(--preto);color:#fff;text-align:left;padding:10px 12px;
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--linha);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#FBFAF9}
+.nome{font-weight:700}
+.tel{color:var(--cinza);font-size:12px;margin-top:2px}
+.tel a{color:var(--laranja-escuro);text-decoration:none;font-weight:600}
+
+.tag{
+  display:inline-block;padding:4px 9px;border-radius:99px;
+  font-size:11px;font-weight:700;white-space:nowrap;
+}
+.t5,.t4{background:#FBE0D4;color:#A03F13}
+.t3{background:#FBF0D0;color:#7E5900}
+.t2{background:#DDE9FB;color:#173F8C}
+.t1{background:#E3F1DF;color:#2A5C1E}
+.t0{background:#EDEDEA;color:#68685F}
+
+/* ---------- formulários ---------- */
+.painel-form{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:20px;max-width:560px}
+label{
+  display:block;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--cinza);margin:16px 0 6px;
+}
+label:first-of-type{margin-top:0}
+select,input,textarea{
+  width:100%;padding:13px;border:1px solid #D9D6D1;border-radius:10px;
+  font-size:16px;font-family:inherit;background:#fff;color:var(--texto);
+}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--laranja);outline-offset:-1px;border-color:transparent}
+textarea{min-height:80px;resize:vertical}
+.acoes-form{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+.acoes-form .btn{flex:1;min-width:140px;padding:15px}
+.voltar{display:inline-block;margin-top:16px;color:var(--cinza);font-size:13px;text-decoration:none}
+.voltar:hover{color:var(--texto)}
+
+.msg{border-radius:10px;padding:14px;margin-bottom:16px;font-size:14px;font-weight:600}
+.msg.ok{background:#E3F1DF;color:#2A5C1E}
+.msg.erro{background:#FBE0D4;color:#A03F13}
+
+/* ---------- vazio ---------- */
+.vazio{
+  background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);
+  padding:34px 24px;text-align:center;color:var(--cinza);font-size:14px;line-height:1.6;
+}
+.vazio b{color:var(--texto)}
+
+/* ---------- rodapé ---------- */
+.rodape{border-top:1px solid var(--linha);padding:15px 0;background:var(--papel)}
+.rodape .wrap{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rodape span{font-size:11.5px;color:var(--cinza)}
+
+/* ---------- meu painel (do voluntario) ---------- */
+.cabeca-meu{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.cabeca-meu h1{margin-bottom:2px}
+.btn-trocar{font-size:12px;padding:7px 12px;border-radius:8px;flex:0 0 auto}
+.aviso-meu{
+  background:#FFF7F2;border:1px solid #F0C9B8;border-radius:12px;
+  padding:14px 16px;margin-bottom:16px;font-size:13.5px;color:#A03F13;line-height:1.45;
+}
+.aviso-meu b{display:block;font-size:14px;margin-bottom:2px}
+
+/* ---------- celular ---------- */
+@media(max-width:640px){
+  .oculto-mob{display:none}
+  .topo{padding:9px 0}
+  .topo .wrap{flex-wrap:wrap;gap:9px}
+  .logos{flex:1 1 100%;gap:12px}
+  .marca img{height:30px;max-width:130px}
+  .igreja{height:34px;max-width:95px}
+  .topo-acoes{width:100%;flex-wrap:wrap}
+  .topo-acoes .btn{flex:1;padding:11px 8px;font-size:13px}
+  .topo-acoes .btn-claro{flex:1 1 100%;padding:9px 8px;font-size:12.5px}
+
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .card{padding:13px}
+  .card .n{font-size:24px}
+  h1{font-size:20px}
+  .painel-form{padding:16px}
+}
