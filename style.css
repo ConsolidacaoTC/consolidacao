@@ -27,7 +27,8 @@ body{
 /* ---------- topo ---------- */
 .topo{background:var(--papel);border-bottom:1px solid var(--linha);padding:14px 0}
 .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.logo{height:46px;width:auto;display:block}
+.marca{display:block;text-decoration:none}
+.marca img{height:46px;width:auto;display:block}
 .topo-acoes{display:flex;gap:8px}
 
 .btn{
@@ -121,7 +122,7 @@ textarea{min-height:80px;resize:vertical}
 /* ---------- celular ---------- */
 @media(max-width:600px){
   .oculto-mob{display:none}
-  .logo{height:36px}
+  .marca img{height:34px}
   .topo .wrap{gap:10px}
   .topo-acoes{width:100%}
   .topo-acoes .btn{flex:1;padding:11px 8px;font-size:13px}
