@@ -25,10 +25,9 @@ body{
 .wrap{max-width:940px;margin:0 auto;padding:0 16px;width:100%}
 
 /* ---------- topo ---------- */
-.topo{background:var(--papel);border-bottom:1px solid var(--linha);padding:14px 0}
+.topo{background:var(--papel);border-bottom:1px solid var(--linha);padding:12px 0}
 .topo .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.marca{display:block;text-decoration:none}
-.marca img{height:46px;width:auto;display:block}
+.marca img{height:40px;width:auto;display:block}
 .topo-acoes{display:flex;gap:8px}
 
 .btn{
