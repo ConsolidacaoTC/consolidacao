@@ -271,6 +271,14 @@ var ICONES = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.9" ' +
     'stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M4.5 4.5h4l2 5-2.4 1.6a13 13 0 0 0 4.8 4.8l1.6-2.4 5 2v4a1.5 1.5 0 0 1-1.7 1.5C11 20.4 3.6 13 3 5.9A1.5 1.5 0 0 1 4.5 4.5z"/>' +
+    '</svg>',
+
+  site:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="#1D1D1B" stroke-width="1.8" ' +
+    'stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="12" cy="12" r="9"/>' +
+    '<path d="M3 12h18"/>' +
+    '<path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>' +
     '</svg>'
 };
 
@@ -298,7 +306,7 @@ function telaObrigado(nome) {
   h += '<div class="opcoes">';
   h += '<div class="opcoes-titulo">Quer conhecer mais?</div>';
 
-  h += cartao('redes', 'Redes sociais', 'Instagram, YouTube e Facebook');
+  h += cartao('redes', 'Redes sociais', 'Instagram, Facebook, site e mais');
   h += cartao('agenda', 'Agenda semanal', 'Os cultos da semana e os horários');
   h += cartao('gcs', 'GCs', 'Os grupos que se encontram nas casas');
   h += cartao('pastores', 'Contato dos pastores', 'Fale direto com quem cuida da igreja');
@@ -406,8 +414,9 @@ function conteudoGCs() {
 function conteudoRedes() {
   var redes = [
     ['instagram', 'Instagram', '@lagoinhatrescoracoes', 'https://www.instagram.com/lagoinhatrescoracoes/'],
+    ['facebook', 'Facebook', 'facebook.com/lagoinhatrescoracoes', 'https://www.facebook.com/lagoinhatrescoracoes'],
     ['youtube', 'YouTube', 'Lagoinha Três Corações', 'https://www.youtube.com/@lagoinhatrescoracoes'],
-    ['facebook', 'Facebook', 'Lagoinha Três Corações', 'https://www.facebook.com/lagoinhatrescoracoes'],
+    ['site', 'Site da igreja', 'lagoinhatrescoracoes.com.br', 'https://lagoinhatrescoracoes.com.br'],
     ['whatsapp', 'WhatsApp', '(35) 99839-5228', 'https://wa.me/5535998395228']
   ];
 
