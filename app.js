@@ -22,18 +22,11 @@ function chamar(acao, dados) {
     .then(function (r) { return r.text(); })
     .then(function (texto) {
       var t = String(texto).trim();
-      if (t.charAt(0) === '{') {
-        var o = JSON.parse(t);
-        if (o && o.erro) throw new Error(o.erro);
-        return o;
-      }
-      var i = t.indexOf('{'), j = t.lastIndexOf('}');
-      if (i >= 0 && j > i) {
-        var o2 = JSON.parse(t.substring(i, j + 1));
-        if (o2 && o2.erro) throw new Error(o2.erro);
-        return o2;
-      }
-      throw new Error('O servidor respondeu num formato inesperado.');
+      var i = t.indexOf('('), j = t.lastIndexOf(')');
+      if (i >= 0 && j > i) t = t.substring(i + 1, j);
+      var o = JSON.parse(t);
+      if (o && o.erro) throw new Error(o.erro);
+      return o;
     })
     .catch(function (e) {
       return chamarJsonp(acao, dados).catch(function () {
@@ -95,6 +88,21 @@ function linkTel(tel) {
   if (!d) return esc(tel);
   if (d.length <= 11) d = '55' + d;
   return '<a href="https://wa.me/' + d + '" target="_blank" rel="noopener">' + esc(tel) + '</a>';
+}
+
+/* link do WhatsApp já com a primeira mensagem escrita */
+function linkWhats(tel, nomePessoa, quem) {
+  var d = soDigitos(tel);
+  if (!d) return '';
+  if (d.length <= 11) d = '55' + d;
+
+  var primeiro = String(nomePessoa || '').trim().split(/\s+/)[0] || '';
+  var meuPrimeiro = String(quem || '').trim().split(/\s+/)[0] || '';
+
+  var texto = 'Olá, ' + primeiro + '! Aqui é ' + meuPrimeiro +
+              ', da Igreja Batista da Lagoinha Três Corações. Tudo bem?';
+
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(texto);
 }
 
 function opcoes(lista, selecionado) {
@@ -219,7 +227,7 @@ function telaMeu() {
               '<div>Estão sem contato ou passaram do prazo do protocolo.</div></div>';
       }
 
-      h += tabelaPessoas(minhas, false);
+      h += fichasDoVoluntario(minhas, quem);
     }
 
     h += '<a class="voltar" href="#" data-ir="geral">Ver painel geral →</a>';
@@ -276,6 +284,57 @@ function cartao(n, rotulo, alerta) {
   return '<div class="card' + (alerta ? ' alerta' : '') + '">' +
          '<div class="n">' + n + '</div>' +
          '<div class="l">' + rotulo + '</div></div>';
+}
+
+/* ---------- fichas do painel do voluntário ---------- */
+function fichasDoVoluntario(lista, quem) {
+  var h = '<div class="fichas">';
+
+  lista.forEach(function (p) {
+    var w = linkWhats(p.telefone, p.nome, quem);
+
+    h += '<div class="ficha">';
+
+    h += '<div class="ficha-topo">';
+    h += '<div class="ficha-nome">' + esc(p.nome) + '</div>';
+    h += '<span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>';
+    h += '</div>';
+
+    h += '<div class="ficha-tel">' + (p.telefone ? esc(p.telefone) : 'sem telefone') + '</div>';
+
+    h += '<div class="ficha-info">';
+    h += '<span><b>' + p.dias + '</b> dia' + (p.dias === 1 ? '' : 's') + ' desde o culto</span>';
+    h += '<span> · </span>';
+    h += '<span>' + esc(p.culto) + ', ' + esc(p.dataCulto) + '</span>';
+    h += '</div>';
+
+    h += '<div class="ficha-hist">';
+    if (p.contatos > 0) {
+      h += '<span class="hist-ok">' + p.contatos + ' contato' + (p.contatos === 1 ? '' : 's') + '</span>';
+      h += '<span class="hist-det">último em ' + esc(p.ultimoContato) + ' — ' + esc(p.ultimoResultado) + '</span>';
+    } else {
+      h += '<span class="hist-sem">Nenhum contato ainda</span>';
+    }
+    h += '</div>';
+
+    if (p.observacao) {
+      h += '<div class="ficha-obs">' + esc(p.observacao) + '</div>';
+    }
+
+    h += '<div class="ficha-acoes">';
+    if (w) {
+      h += '<a class="btn btn-laranja btn-wa" href="' + w + '" target="_blank" rel="noopener">' +
+           'Abrir WhatsApp</a>';
+    } else {
+      h += '<span class="btn btn-claro btn-wa off">sem telefone</span>';
+    }
+    h += '<button class="btn btn-claro btn-wa" data-ir="contato">Registrar contato</button>';
+    h += '</div>';
+
+    h += '</div>';
+  });
+
+  return h + '</div>';
 }
 
 function tabelaPessoas(lista, comCulto) {
