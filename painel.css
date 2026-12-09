@@ -1,0 +1,68 @@
+/* ==========================================================
+   Painel do voluntário — telas novas
+   ========================================================== */
+
+/* ---------- entrada: quem é você ---------- */
+.entrada{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:26px 22px;max-width:620px}
+.entrada h1{font-size:24px;margin-bottom:6px}
+.nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin-top:6px}
+.nome-btn{
+  font-family:inherit;font-size:15px;font-weight:700;color:var(--preto);
+  background:#fff;border:1.5px solid var(--linha);border-radius:11px;
+  padding:15px 12px;cursor:pointer;text-align:left;
+}
+.nome-btn:hover{border-color:var(--laranja);background:#FFF7F2}
+.nome-btn:active{transform:scale(.98)}
+.separador{display:flex;align-items:center;gap:12px;margin:24px 0 18px;color:var(--cinza);font-size:12px}
+.separador::before,.separador::after{content:"";flex:1;height:1px;background:var(--linha)}
+.btn.largo{width:100%;padding:15px}
+.dica{font-size:12px;color:var(--cinza);margin-top:10px;text-align:center}
+
+/* ---------- Olá, FULANO ---------- */
+.ola-bloco{margin-bottom:20px}
+.ola-rotulo{
+  font-size:10.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--laranja-escuro);margin-bottom:4px;
+}
+h1.ola{
+  font-size:52px;line-height:.98;font-weight:900;letter-spacing:-.03em;
+  text-transform:uppercase;margin:0 0 10px;
+}
+.identidade{font-size:12.5px;color:var(--cinza)}
+.identidade b{color:var(--texto)}
+.link-trocar{
+  background:none;border:none;padding:0;margin-left:4px;cursor:pointer;
+  font-family:inherit;font-size:12.5px;font-weight:700;color:var(--laranja-escuro);
+  text-decoration:underline;
+}
+.acoes-meu{display:flex;gap:9px;margin-bottom:22px;flex-wrap:wrap}
+.acoes-meu .btn{flex:1;min-width:150px;padding:14px}
+
+/* ---------- tarja "registrando como" ---------- */
+.tarja{
+  background:#FFF7F2;border:1px solid #F0C9B8;border-radius:10px;
+  padding:11px 14px;margin-bottom:18px;font-size:12.5px;color:#A03F13;
+}
+.tarja b{letter-spacing:.03em}
+
+/* ---------- aviso de somente leitura ---------- */
+.aviso-leitura{
+  background:#EDEDEA;border:1px solid var(--linha);border-radius:10px;
+  padding:11px 14px;margin-bottom:18px;font-size:12.5px;color:#68685F;
+}
+
+/* ---------- comece por estas ---------- */
+.aviso-meu{
+  background:#FFF7F2;border:1px solid #F0C9B8;border-radius:12px;
+  padding:14px 16px;margin-bottom:16px;font-size:13.5px;color:#A03F13;line-height:1.45;
+}
+.aviso-meu b{display:block;font-size:14px;margin-bottom:2px}
+
+/* ---------- celular ---------- */
+@media(max-width:640px){
+  h1.ola{font-size:38px}
+  .entrada{padding:20px 16px}
+  .nomes{grid-template-columns:repeat(2,1fr)}
+  .nome-btn{padding:14px 10px;font-size:14px}
+  .acoes-meu .btn{min-width:120px;font-size:13px;padding:13px 10px}
+}
