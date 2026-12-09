@@ -58,6 +58,32 @@ h1.ola{
 }
 .aviso-meu b{display:block;font-size:14px;margin-bottom:2px}
 
+/* ---------- fichas do voluntário ---------- */
+.fichas{display:grid;gap:11px}
+.ficha{
+  background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);
+  padding:16px 17px;
+}
+.ficha-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:3px}
+.ficha-nome{font-size:16.5px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.ficha-tel{font-size:14px;font-weight:700;color:var(--laranja-escuro);margin-bottom:9px;letter-spacing:.01em}
+.ficha-info{font-size:12px;color:var(--cinza);margin-bottom:9px}
+.ficha-info b{color:var(--texto)}
+.ficha-hist{
+  background:#FAF9F7;border-radius:9px;padding:9px 11px;margin-bottom:9px;
+  font-size:12.5px;line-height:1.4;
+}
+.hist-ok{font-weight:800;color:#2A5C1E;margin-right:5px}
+.hist-det{color:var(--cinza)}
+.hist-sem{color:#A03F13;font-weight:700}
+.ficha-obs{
+  font-size:12.5px;color:var(--cinza);font-style:italic;line-height:1.4;
+  padding-left:10px;border-left:3px solid var(--linha);margin-bottom:10px;
+}
+.ficha-acoes{display:flex;gap:8px;margin-top:12px}
+.btn-wa{flex:1;text-align:center;text-decoration:none;font-size:13px;padding:12px 10px;display:block}
+.btn-wa.off{background:#F0EFEC;color:#9A9A93;cursor:default}
+
 /* ---------- celular ---------- */
 @media(max-width:640px){
   h1.ola{font-size:38px}
@@ -65,4 +91,7 @@ h1.ola{
   .nomes{grid-template-columns:repeat(2,1fr)}
   .nome-btn{padding:14px 10px;font-size:14px}
   .acoes-meu .btn{min-width:120px;font-size:13px;padding:13px 10px}
+  .ficha{padding:15px 14px}
+  .ficha-nome{font-size:16px}
+  .ficha-acoes .btn-wa{font-size:12.5px;padding:12px 8px}
 }
