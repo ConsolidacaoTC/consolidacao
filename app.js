@@ -5,26 +5,63 @@
    Google, e a conversa com ela é feita pelo Apps Script.
    ========================================================== */
 
-/* >>> endereço do Apps Script, terminado em /exec <<< */
+/* endereço do Apps Script, terminado em /exec */
 var API = 'https://script.google.com/macros/s/AKfycbwwD9rsVYTLNQBD9KdJTDbooKCROIVOpkkBNONGhMoYr8HTUNe2NddvTHUkIKSFN28-/exec';
 
 var app = document.getElementById('app');
-var jsonpSeq = 0;
+var seq = 0;
 
-/* ---------- conversa com o Apps Script ---------- */
+/* ---------- conversa com o Apps Script ----------
+ * Usa fetch. A tag <script> (JSONP) é recusada em alguns
+ * celulares porque o Google responde com um tipo de arquivo
+ * que o Chrome bloqueia por segurança (nosniff).
+ * O Apps Script libera CORS, então fetch funciona.
+ * Se o fetch falhar, tenta JSONP como reserva.
+ */
 function chamar(acao, dados) {
+  var qs = 'api=' + encodeURIComponent(acao);
+  if (dados) {
+    Object.keys(dados).forEach(function (k) {
+      qs += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(dados[k] == null ? '' : dados[k]);
+    });
+  }
+  qs += '&t=' + Date.now();
+
+  return fetch(API + '?' + qs, { method: 'GET', cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (texto) {
+      var t = String(texto).trim();
+      if (t.charAt(0) === '{') {
+        var o = JSON.parse(t);
+        if (o && o.erro) throw new Error(o.erro);
+        return o;
+      }
+      var i = t.indexOf('{'), j = t.lastIndexOf('}');
+      if (i >= 0 && j > i) {
+        var o2 = JSON.parse(t.substring(i, j + 1));
+        if (o2 && o2.erro) throw new Error(o2.erro);
+        return o2;
+      }
+      throw new Error('O servidor respondeu num formato inesperado.');
+    })
+    .catch(function (e) {
+      return chamarJsonp(acao, dados).catch(function () {
+        throw new Error('Não consegui falar com a planilha. Verifique a internet. (' + (e && e.message ? e.message : 'erro') + ')');
+      });
+    });
+}
+
+/* reserva: JSONP, para navegador que recuse o fetch */
+function chamarJsonp(acao, dados) {
   return new Promise(function (resolve, reject) {
-    var nomeCb = 'cb' + (++jsonpSeq) + '_' + Date.now();
-    var script = document.createElement('script');
-    var tempoLimite = setTimeout(function () {
-      limpar();
-      reject(new Error('O servidor demorou para responder. Tente de novo.'));
-    }, 20000);
+    var nomeCb = 'cb' + (++seq) + '_' + Date.now();
+    var s = document.createElement('script');
+    var limite = setTimeout(function () { limpar(); reject(new Error('demorou')); }, 15000);
 
     function limpar() {
-      clearTimeout(tempoLimite);
-      delete window[nomeCb];
-      if (script.parentNode) script.parentNode.removeChild(script);
+      clearTimeout(limite);
+      try { delete window[nomeCb]; } catch (x) { window[nomeCb] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
     }
 
     window[nomeCb] = function (resp) {
@@ -40,12 +77,9 @@ function chamar(acao, dados) {
       });
     }
 
-    script.src = API + '?' + qs;
-    script.onerror = function () {
-      limpar();
-      reject(new Error('Não consegui falar com a planilha. Verifique a internet.'));
-    };
-    document.body.appendChild(script);
+    s.src = API + '?' + qs;
+    s.onerror = function () { limpar(); reject(new Error('sem conexao')); };
+    document.body.appendChild(s);
   });
 }
 
@@ -138,7 +172,8 @@ function telaPainel() {
     }
 
     app.innerHTML = h;
-    document.getElementById('atualizado').textContent = 'Atualizado em ' + d.hoje;
+    var el = document.getElementById('atualizado');
+    if (el) el.textContent = 'Atualizado em ' + d.hoje;
   }).catch(erro);
 }
 
@@ -304,7 +339,8 @@ function aviso(texto, ehErro) {
 
 function erro(e) {
   app.innerHTML = '<div class="vazio"><b>Não consegui carregar.</b><br><br>' +
-    esc(e && e.message ? e.message : e) + '</div>';
+    esc(e && e.message ? e.message : e) +
+    '<br><br><a href="#" onclick="location.reload();return false;">tentar de novo</a></div>';
 }
 
 /* ---------- navegação ---------- */
