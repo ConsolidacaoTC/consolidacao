@@ -484,8 +484,10 @@ function telaContato() {
 
     /* telefone de cada pessoa, para montar o link do WhatsApp */
     var telPorNome = {};
+    semDonoAgora = {};
     (d.pessoas || []).forEach(function (p) {
       telPorNome[norm(p.nome)] = p.telefone || '';
+      semDonoAgora[norm(p.nome)] = !norm(p.consolidador);
     });
 
     /* O consolidador só enxerga as pessoas que ELE consolida.
@@ -494,7 +496,11 @@ function telaContato() {
     if (euSou) {
       var chaveEu = norm(euSou);
       meusNomes = (d.pessoas || [])
-        .filter(function (p) { return norm(p.consolidador) === chaveEu; })
+        .filter(function (p) {
+          var dono = norm(p.consolidador);
+          // sem dono = aberta para todos, até alguém fazer o primeiro contato
+          return !dono || dono === chaveEu;
+        })
         .map(function (p) { return p.nome; });
       meusNomes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
     }
@@ -604,7 +610,8 @@ function telaContato() {
         quem: quem
       }).then(function () {
         if (quem) guardarQuem(quem);
-        aviso('Contato registrado.', false);
+        aviso('Contato registrado.' +
+              (fichaSemDono(nome) ? ' A ficha agora é sua.' : ''), false);
         document.getElementById('nome').value = '';
         document.getElementById('resultado').value = '';
         document.getElementById('observacao').value = '';
@@ -620,6 +627,13 @@ function telaContato() {
 }
 
 /* ---------- auxiliares ---------- */
+
+/* A pessoa estava sem consolidador antes deste contato?
+   Usado só para avisar "a ficha agora é sua". */
+var semDonoAgora = {};
+function fichaSemDono(nome) {
+  return !!semDonoAgora[norm(nome)];
+}
 function aviso(texto, ehErro) {
   var el = document.getElementById('msg');
   if (!el) return;
