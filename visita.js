@@ -220,6 +220,7 @@ function enviar() {
     dataCulto: hojeISO(agora),
     oQue: oQue,
     observacao: obs,
+    comoChegou: 'Formulário do visitante',
     quem: ''
   }).then(function () {
     telaObrigado(nome);
