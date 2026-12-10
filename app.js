@@ -525,9 +525,8 @@ function telaContato() {
 
     if (contatoPara) {
       /* veio de uma ficha: a pessoa já está decidida, não se escolhe outra */
-      h += '<label>Pessoa</label>' +
-           '<div class="pessoa-fixa">' + esc(contatoPara) + '</div>' +
-           '<select id="nome" class="oculto"><option value="' + esc(contatoPara) + '" selected>' +
+      /* o aviso verde acima já nomeia a pessoa; aqui fica só o valor */
+      h += '<select id="nome" class="oculto"><option value="' + esc(contatoPara) + '" selected>' +
            esc(contatoPara) + '</option></select>';
     } else {
       h += '<label for="nome">Pessoa</label><select id="nome">' +
