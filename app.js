@@ -477,7 +477,8 @@ function telaChegada() {
 function telaContato() {
   app.innerHTML = '<div class="carregando">Carregando…</div>';
 
-  Promise.all([chamar('listas'), chamar('painel')]).then(function (r) {
+  var euSou = quemSou();
+  Promise.all([chamar('listas', euSou ? { quem: euSou } : null), chamar('painel')]).then(function (r) {
     var l = r[0], d = r[1];
     var quemSalvo = quemSou();
 
@@ -508,8 +509,16 @@ function telaContato() {
     h += '<div id="msg"></div>';
     h += '<div class="painel-form">';
 
-    h += '<label for="nome">Pessoa</label><select id="nome">' +
-         '<option value="">selecione...</option>' + opcoes(l.nomes, contatoPara) + '</select>';
+    if (contatoPara) {
+      /* veio de uma ficha: a pessoa já está decidida, não se escolhe outra */
+      h += '<label>Pessoa</label>' +
+           '<div class="pessoa-fixa">' + esc(contatoPara) + '</div>' +
+           '<select id="nome" class="oculto"><option value="' + esc(contatoPara) + '" selected>' +
+           esc(contatoPara) + '</option></select>';
+    } else {
+      h += '<label for="nome">Pessoa</label><select id="nome">' +
+           '<option value="">selecione...</option>' + opcoes(l.nomes, contatoPara) + '</select>';
+    }
 
     h += '<div id="zap"></div>';
 
