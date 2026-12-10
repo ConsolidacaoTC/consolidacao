@@ -199,9 +199,14 @@ function enviar() {
   var agora = new Date();
 
   /* quem preenche esta ficha veio pelo link do QR — fica marcado como tal */
-  var oQue = 'Visitante pela primeira vez';
-  if (document.getElementById('p-conhecer').checked) oQue = 'Aceitou Jesus';
-  else if (document.getElementById('p-membro').checked) oQue = 'Transferência de outra igreja';
+  var querConhecer = document.getElementById('p-conhecer').checked;
+  var querMembro   = document.getElementById('p-membro').checked;
+  var querOracao   = document.getElementById('p-orar').checked;
+
+  var oQue = 'Só visitou';
+  if (querConhecer)      oQue = 'Aceitou Jesus';
+  else if (querMembro)   oQue = 'Transferência de outra igreja';
+  else if (querOracao)   oQue = 'Só pediu oração';
 
   var ded = deduzirCulto(agora);
 
