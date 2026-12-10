@@ -488,6 +488,18 @@ function telaContato() {
       telPorNome[norm(p.nome)] = p.telefone || '';
     });
 
+    /* O consolidador só enxerga as pessoas que ELE consolida.
+       Quem não tem nome escolhido vê a lista inteira (painel geral). */
+    var meusNomes = null;
+    if (euSou) {
+      var chaveEu = norm(euSou);
+      meusNomes = (d.pessoas || [])
+        .filter(function (p) { return norm(p.consolidador) === chaveEu; })
+        .map(function (p) { return p.nome; });
+      meusNomes.sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    }
+    var listaPessoas = meusNomes || l.nomes;
+
     var h = '';
     h += '<h1>Registrar contato</h1>';
     h += '<div class="sub">Escolha a pessoa e marque o que aconteceu.</div>';
@@ -500,8 +512,10 @@ function telaContato() {
            ' <button class="link-trocar" data-limpar="1">escolher outra pessoa</button></div>';
     }
 
-    if (!l.nomes.length) {
-      app.innerHTML = h + '<div class="vazio">Ninguém na lista ainda.</div>' +
+    if (!listaPessoas.length) {
+      app.innerHTML = h + '<div class="vazio">' +
+        (euSou ? 'Nenhuma pessoa está no seu nome ainda.'
+               : 'Ninguém na lista ainda.') + '</div>' +
         '<a class="voltar" href="#" data-ir="meu">← Voltar ao meu painel</a>';
       return;
     }
@@ -517,7 +531,7 @@ function telaContato() {
            esc(contatoPara) + '</option></select>';
     } else {
       h += '<label for="nome">Pessoa</label><select id="nome">' +
-           '<option value="">selecione...</option>' + opcoes(l.nomes, contatoPara) + '</select>';
+           '<option value="">selecione...</option>' + opcoes(listaPessoas, contatoPara) + '</select>';
     }
 
     h += '<div id="zap"></div>';
