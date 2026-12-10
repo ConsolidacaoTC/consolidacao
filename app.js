@@ -374,8 +374,8 @@ function tabelaPessoas(lista, comCulto) {
 
   lista.forEach(function (p) {
     h += '<tr>';
-    h += '<td><div class="nome">' + esc(p.nome) + '</div>' +
-         (p.telefone ? '<div class="tel">' + linkTel(p.telefone) + '</div>' : '') + '</td>';
+    /* painel geral é só leitura: nome apenas, sem telefone e sem link */
+    h += '<td><div class="nome">' + esc(p.nome) + '</div></td>';
     if (comCulto) {
       h += '<td class="oculto-mob">' + esc(p.culto) +
            '<div class="tel">' + esc(p.dataCulto) + '</div></td>';
