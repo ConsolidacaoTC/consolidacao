@@ -1,8 +1,8 @@
 /* ==========================================================
-   Resultado do contato — lista oficial + campo livre no "Outro"
-   Carregado depois de app.js. NÃO move elementos do DOM:
-   apenas troca as opções, o rótulo e mostra/esconde o campo
-   de descrição que o app.js já criou.
+   Ajustes de formulário — carregado depois de app.js
+   NÃO move elementos do DOM: só troca opções e rótulos.
+   1) Contato: lista oficial de Resultado + campo livre no "Outro"
+   2) Quem chegou: inclui a opção "Só pediu oração"
    ========================================================== */
 
 var RESULTADOS_CONTATO = [
@@ -16,17 +16,32 @@ var RESULTADOS_CONTATO = [
   'Outro'
 ];
 
+var O_QUE_ACONTECEU = [
+  'Aceitou Jesus',
+  'Reconciliação',
+  'Transferência de outra igreja',
+  'Só visitou',
+  'Só pediu oração',
+  'Outro'
+];
+
 (function () {
-  function montarOpcoes(sel) {
-    var atual = sel.value;
+  function opcoesHtml(lista, selecionado) {
     var h = '<option value="">selecione...</option>';
-    RESULTADOS_CONTATO.forEach(function (r) {
-      h += '<option value="' + r.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">' + r + '</option>';
+    lista.forEach(function (r) {
+      h += '<option value="' + r.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' +
+           (r === selecionado ? ' selected' : '') + '>' + r + '</option>';
     });
-    sel.innerHTML = h;
+    return h;
+  }
+
+  function trocarOpcoes(sel, lista) {
+    var atual = sel.value;
+    sel.innerHTML = opcoesHtml(lista, atual);
     if (atual) sel.value = atual;
   }
 
+  /* ---------- 1. tela de contato ---------- */
   function mostrarCampo(mostrar) {
     var obs = document.getElementById('observacao');
     var rot = document.querySelector('label[for="observacao"]');
@@ -35,13 +50,13 @@ var RESULTADOS_CONTATO = [
     if (obs) obs.style.display = d;
   }
 
-  function ajustar() {
+  function ajustarContato() {
     var sel = document.getElementById('resultado');
     if (!sel) return;
 
     if (sel.getAttribute('data-ok') !== '1') {
       sel.setAttribute('data-ok', '1');
-      montarOpcoes(sel);
+      trocarOpcoes(sel, RESULTADOS_CONTATO);
 
       var rotRes = document.querySelector('label[for="resultado"]');
       if (rotRes) rotRes.textContent = 'Resultado';
@@ -58,6 +73,19 @@ var RESULTADOS_CONTATO = [
     }
 
     mostrarCampo(sel.value === 'Outro');
+  }
+
+  /* ---------- 2. tela quem chegou ---------- */
+  function ajustarChegada() {
+    var sel = document.getElementById('oQue');
+    if (!sel || sel.getAttribute('data-ok') === '1') return;
+    sel.setAttribute('data-ok', '1');
+    trocarOpcoes(sel, O_QUE_ACONTECEU);
+  }
+
+  function ajustar() {
+    ajustarContato();
+    ajustarChegada();
   }
 
   var alvo = document.getElementById('app') || document.body;
