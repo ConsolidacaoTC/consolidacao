@@ -236,7 +236,7 @@ function telaMeu() {
               '<div>Estão sem contato ou passaram do prazo do protocolo.</div></div>';
       }
 
-      h += fichasDoVoluntario(minhas, quem);
+      h += fichasDoVoluntario(minhas.slice().sort(porMaisRecente), quem);
     }
 
     h += '<a class="voltar" href="#" data-ir="geral">Ver painel geral →</a>';
@@ -281,7 +281,7 @@ function telaGeral() {
     if (!d.pessoas || !d.pessoas.length) {
       h += '<div class="vazio">Ninguém na lista ainda.</div>';
     } else {
-      h += tabelaPessoas(d.pessoas, true);
+      h += tabelaPessoas(d.pessoas.slice().sort(porMaisRecente), true);
       if (d.arquivados > 0) {
         h += '<div class="sub" style="margin-top:14px">' + d.arquivados +
              ' ficha(s) arquivada(s) após 90 dias — continuam na planilha.</div>';
@@ -299,6 +299,15 @@ function telaGeral() {
 }
 
 /* ---------- peças comuns ---------- */
+
+/* Mais recente primeiro. A data do culto manda; o carimbo desempata
+   duas fichas do mesmo culto. */
+function porMaisRecente(a, b) {
+  var da = Date.parse(a.dataCultoObj || '') || 0;
+  var db = Date.parse(b.dataCultoObj || '') || 0;
+  if (db !== da) return db - da;
+  return String(a.nome).localeCompare(String(b.nome), 'pt-BR');
+}
 function cartao(n, rotulo, alerta) {
   return '<div class="card' + (alerta ? ' alerta' : '') + '">' +
          '<div class="n">' + n + '</div>' +
