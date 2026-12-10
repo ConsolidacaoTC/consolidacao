@@ -123,3 +123,11 @@ h1.ola{
   .nome-btn{padding:14px 10px;font-size:14px}
   .acoes-meu .btn{min-width:120px;font-size:13px;padding:13px 10px}
 }
+
+/* ---------- pessoa travada quando se vem de uma ficha ---------- */
+.pessoa-fixa{
+  background:#fff;border:1px solid #E0DED9;border-radius:10px;
+  padding:13px 14px;font-size:15px;font-weight:700;color:var(--texto);
+  margin-bottom:14px;
+}
+.oculto{display:none !important;}
