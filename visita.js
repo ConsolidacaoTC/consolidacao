@@ -204,9 +204,12 @@ function enviar() {
   var querMembro   = document.getElementById('p-membro').checked;
   var querOracao   = document.getElementById('p-orar').checked;
 
+  /* Grava o que a pessoa PEDIU. Decisão (Aceitou Jesus) e Reconciliação
+   * só a equipe registra, no painel, depois de conversar com ela.
+   * Se marcou mais de uma opção, todas ficam escritas na observação. */
   var oQue = 'Só visitou';
-  if (querConhecer)      oQue = 'Aceitou Jesus';
-  else if (querMembro)   oQue = 'Transferência de outra igreja';
+  if (querConhecer)      oQue = 'Quer conhecer mais a Jesus';
+  else if (querMembro)   oQue = 'Quer ser membro';
   else if (querOracao)   oQue = 'Só pediu oração';
 
   var ded = deduzirCulto(agora);
