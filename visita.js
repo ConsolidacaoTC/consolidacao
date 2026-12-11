@@ -139,7 +139,7 @@ function telaFicha() {
        '<input id="nome" placeholder="Nome e sobrenome" autocomplete="name" autofocus>';
 
   h += '<label for="telefone">Seu WhatsApp</label>' +
-       '<input id="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-0000" autocomplete="tel">';
+       '<input id="telefone" type="tel" inputmode="numeric" placeholder="(35) 99999-0000" autocomplete="tel">';
 
   h += '<div class="grupo-pedidos">';
   h += '<div class="grupo-titulo">O que você deseja hoje?</div>';
@@ -194,6 +194,7 @@ function enviar() {
 
   if (!nome) return aviso('Falta o seu nome.', true);
   if (!telefone) return aviso('Falta o seu WhatsApp.', true);
+  if (!telCompleto(telefone)) return aviso('Confira o seu WhatsApp: coloque o DDD e o número completo.', true);
   if (!pedidos.length) return aviso('Marque pelo menos uma opção.', true);
 
   var agora = new Date();
@@ -339,7 +340,7 @@ function telaObrigado(nome) {
   h += cartao('redes', 'Redes sociais', 'Instagram, Facebook, site e mais');
   h += cartao('agenda', 'Agenda semanal', 'Os cultos da semana e os horários');
   h += cartao('gcs', 'GCs', 'Os grupos que se encontram nas casas');
-  h += cartao('pastores', 'Contato dos pastores', 'Fale direto com quem cuida da igreja');
+  h += cartao('pastores', 'Contato dos pastores', 'Fale direto com os pastores da nossa igreja');
 
   h += '<div id="painel"></div>';
   h += '</div>';
@@ -505,6 +506,30 @@ function aviso(texto, ehErro) {
   if (!el) return;
   el.innerHTML = '<div class="msg ' + (ehErro ? 'erro' : 'ok') + '">' + esc(texto) + '</div>';
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  clearTimeout(aviso.t);
+  if (!ehErro) {
+    var caixa = el.firstChild;
+    aviso.t = setTimeout(function () {
+      if (caixa && caixa.parentNode) {
+        caixa.classList.add('sumindo');
+        setTimeout(function () { if (caixa.parentNode) caixa.parentNode.removeChild(caixa); }, 400);
+      }
+    }, 5000);
+  }
 }
+
+/* WhatsApp: vai formatando enquanto a pessoa digita */
+function mascaraTel(t) {
+  var d = String(t || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d.length ? '(' + d : '';
+  if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+  if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+}
+document.addEventListener('input', function (ev) {
+  var el = ev.target;
+  if (el && el.type === 'tel') el.value = mascaraTel(el.value);
+});
+function telCompleto(t) { return String(t || '').replace(/\D/g, '').length >= 10; }
 
 telaFicha();

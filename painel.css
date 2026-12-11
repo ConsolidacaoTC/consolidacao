@@ -131,3 +131,54 @@ h1.ola{
   margin-bottom:14px;
 }
 .oculto{display:none !important;}
+
+/* ==========================================================
+   Ajustes de contraste e usabilidade (dez/2026)
+   ========================================================== */
+:root{--laranja-forte:#B84C26;--laranja-escuro:#B04A25}
+
+/* botões laranja: texto branco com contraste bom (antes 3,3:1, agora 5:1) */
+.btn{min-height:48px}
+.btn-laranja{background:var(--laranja-forte)}
+.btn-laranja:hover{background:#9A3D1C}
+.btn-claro{border:1.5px solid #D9D6D1}
+.btn-wa.off{color:#6E6E6A}
+
+/* logos com o mesmo tamanho visual (as imagens têm sobra transparente diferente) */
+.logos{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px}
+.marca{justify-self:start}
+.marca img{height:58px;max-width:none;margin-left:-6px}
+.igreja{justify-self:end;height:45px;max-width:none;margin-left:0}
+
+/* botão "Painel geral" do topo some onde não faz sentido */
+body[data-tela="geral"] .topo-acoes,
+body[data-tela="inicio"] .topo-acoes{display:none}
+
+/* "voltar" vira botão secundário: não compete com Registrar / Enviar */
+.voltar{
+  background:#fff;color:var(--laranja-escuro);border:2px solid var(--laranja-escuro);
+  box-shadow:none;min-height:48px;
+}
+.voltar:hover{background:#FFF3EC;color:var(--laranja-escuro);box-shadow:none}
+
+/* etiqueta "Telefone inválido": cinza escuro, não verde */
+.tx{background:#E4E2DE;color:#45453F}
+
+/* espaço entre "21 dias desde o culto · Culto Fé, 07/12" */
+.ficha-info{display:flex;flex-wrap:wrap;gap:2px 6px}
+
+/* avisos verdes somem sozinhos */
+.msg{transition:opacity .4s,transform .4s}
+.msg.sumindo{opacity:0;transform:translateY(-6px)}
+
+@media(max-width:640px){
+  .marca img{height:50px;margin-left:-5px}
+  .igreja{height:39px}
+  .topo-acoes .btn-claro{min-height:42px}
+}
+
+/* rótulos dos campos (SEU NOME, SEU WHATSAPP...) bem escuros;
+   o texto de exemplo dentro do campo fica mais claro, só como dica */
+label{color:var(--preto);font-weight:800}
+label .opc{color:var(--cinza)}
+input::placeholder,textarea::placeholder{color:#A9A7A1;opacity:1}
