@@ -145,6 +145,7 @@ function irPara(tela) {
   if (tela !== 'contato') contatoPara = '';
 
   history.replaceState(null, '', tela === 'meu' ? '#' : '#' + tela);
+  document.body.setAttribute('data-tela', tela);
 
   if (tela === 'inicio') telaInicio();
   else if (tela === 'geral') telaGeral();
@@ -308,6 +309,14 @@ function porMaisRecente(a, b) {
   if (db !== da) return db - da;
   return String(a.nome).localeCompare(String(b.nome), 'pt-BR');
 }
+/* cor da etiqueta pela situação (telefone inválido não é "verde") */
+function classeSituacao(p) {
+  var s = norm(p.situacao);
+  if (s.indexOf('telefone') >= 0) return 'tx';
+  if (s.indexOf('acompanhamento') >= 0) return 't1';
+  return 't' + p.urgencia;
+}
+
 function cartao(n, rotulo, alerta) {
   return '<div class="card' + (alerta ? ' alerta' : '') + '">' +
          '<div class="n">' + n + '</div>' +
@@ -325,7 +334,7 @@ function fichasDoVoluntario(lista, quem) {
 
     h += '<div class="ficha-topo">';
     h += '<div class="ficha-nome">' + esc(p.nome) + '</div>';
-    h += '<span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>';
+    h += '<span class="tag ' + classeSituacao(p) + '">' + esc(p.situacao) + '</span>';
     h += '</div>';
 
     h += '<div class="ficha-tel">' + (p.telefone ? esc(p.telefone) : 'sem telefone') + '</div>';
@@ -380,7 +389,7 @@ function tabelaPessoas(lista, comCulto) {
       h += '<td class="oculto-mob">' + esc(p.culto) +
            '<div class="tel">' + esc(p.dataCulto) + '</div></td>';
     }
-    h += '<td><span class="tag t' + p.urgencia + '">' + esc(p.situacao) + '</span>' +
+    h += '<td><span class="tag ' + classeSituacao(p) + '">' + esc(p.situacao) + '</span>' +
          '<div class="tel">' + p.dias + ' dia' + (p.dias === 1 ? '' : 's') + '</div></td>';
     h += '<td class="oculto-mob">' + (p.ultimoContato
          ? esc(p.ultimoResultado) + '<div class="tel">' + esc(p.ultimoContato) + '</div>'
@@ -417,7 +426,7 @@ function telaChegada() {
          '</select>';
 
     h += '<label for="telefone">Telefone / WhatsApp</label>' +
-         '<input id="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-0000" autocomplete="tel">';
+         '<input id="telefone" type="tel" inputmode="numeric" placeholder="(35) 99999-0000" autocomplete="tel">';
 
     h += '<label for="culto">Culto</label><select id="culto">' +
          opcoes(['Família Noite', 'Família Manhã', 'Culto Fé', 'Legacy', 'Outro']) + '</select>';
@@ -454,6 +463,7 @@ function telaChegada() {
 
       if (!nome) return aviso('Informe o nome.', true);
       if (!telefone) return aviso('Informe o telefone.', true);
+      if (!telCompleto(telefone)) return aviso('Confira o telefone: DDD e número completo.', true);
 
       b.disabled = true; b.textContent = 'Salvando…';
 
@@ -648,7 +658,31 @@ function aviso(texto, ehErro) {
   if (!el) return;
   el.innerHTML = '<div class="msg ' + (ehErro ? 'erro' : 'ok') + '">' + esc(texto) + '</div>';
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  clearTimeout(aviso.t);
+  if (!ehErro) {
+    var caixa = el.firstChild;
+    aviso.t = setTimeout(function () {
+      if (caixa && caixa.parentNode) {
+        caixa.classList.add('sumindo');
+        setTimeout(function () { if (caixa.parentNode) caixa.parentNode.removeChild(caixa); }, 400);
+      }
+    }, 5000);
+  }
 }
+
+/* WhatsApp: vai formatando enquanto a pessoa digita */
+function mascaraTel(t) {
+  var d = String(t || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d.length ? '(' + d : '';
+  if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+  if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+}
+document.addEventListener('input', function (ev) {
+  var el = ev.target;
+  if (el && el.type === 'tel') el.value = mascaraTel(el.value);
+});
+function telCompleto(t) { return String(t || '').replace(/\D/g, '').length >= 10; }
 
 function erro(e) {
   app.innerHTML = '<div class="vazio"><b>Não consegui carregar.</b><br><br>' +
